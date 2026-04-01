@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Actividades - Panel Profesional</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* Nuevos Colores para Mejor Contraste y Estilo Profesional */
+        :root {
+            --bg-primary: #1e1e2d; /* Fondo Principal Oscuro */
+            --bg-secondary: #27293d; /* Fondo de Tarjetas y Secciones */
+            --bg-tertiary: #31344a; /* Fondo de Filas/Elementos Internos */
+            --accent-blue: #4099ff; /* Azul Corporativo Brillante */
+            --accent-green: #00d68f; /* Verde Éxito */
+            --accent-purple: #8950fc; /* Púrpura */
+            --text-primary: #ffffff; /* Letras Blancas Claras para todo */
+            --text-secondary: #a3a6b5; /* Letras Gris Claras para subtítulos */
+            --border-color: #383a54; /* Bordes más sutiles */
+            --success: #00d68f;
+            --warning: #ffb822;
+            --danger: #f64e60;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: var(--bg-secondary);
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            border-left: 5px solid var(--accent-blue);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 5px;
+            color: var(--accent-blue);
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            font-weight: 300;
+        }
+
+        /* --- Controles de Filtro y Pestañas --- */
+        .controls-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 30px;
+            align-items: center;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .filter-group label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            min-width: 60px;
+        }
+
+        .filter-select {
+            padding: 10px 15px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            outline: none;
+            appearance: none;
+            cursor: pointer;
+            min-width: 180px;
+            transition: border-color 0.3s;
+        }
+        
+        .filter-select:hover {
+            border-color: var(--accent-blue);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 15px;
+            flex-grow: 1;
+            justify-content: flex-end;
+        }
+
+        .tab-btn {
+            padding: 12px 28px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn:hover {
+            border-color: var(--accent-blue);
+            color: var(--text-primary);
+        }
+
+        .tab-btn.active {
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
+            color: white;
+            box-shadow: 0 4px 15px rgba(64, 153, 255, 0.4);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* --- Tarjetas de Estadísticas --- */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--bg-secondary);
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 5px;
+            height: 100%;
+            background: var(--accent-blue);
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+        }
+
+        .stat-value {
+            font-size: 2.8rem;
+            font-weight: 700;
+            color: var(--accent-green);
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: var(--bg-tertiary);
+            border-radius: 3px;
+            margin-top: 15px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-green));
+            border-radius: 3px;
+            transition: width 1s ease-out;
+        }
+
+        /* --- Gráficos --- */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .chart-container {
+            background: var(--bg-secondary);
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .chart-title {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+        
+        /* --- Vista de Actividades por Categoría --- */
+        .category-section {
+            background: var(--bg-secondary);
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+
+        .category-section:hover {
+            border-color: var(--accent-purple);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .category-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .category-name {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--accent-purple);
+        }
+
+        .category-progress {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--accent-green);
+        }
+
+        .activity-grid {
+            display: grid;
+            gap: 10px;
+        }
+
+        .activity-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 15px;
+            padding: 12px 15px;
+            background: var(--bg-tertiary);
+            border-radius: 6px;
+            transition: all 0.3s ease;
+            align-items: center;
+        }
+
+        .activity-row:hover {
+            background: var(--border-color);
+            transform: translateX(3px);
+        }
+
+        .activity-name {
+            font-weight: 500;
+            color: var(--text-primary);
+            font-size: 1rem;
+        }
+
+        .months-grid {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .month-badge {
+            padding: 4px 10px;
+            border-radius: 5px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .month-badge.completed {
+            background: rgba(0, 214, 143, 0.2);
+            color: var(--success);
+        }
+
+        .month-badge.pending {
+            background: rgba(163, 166, 181, 0.1);
+            color: var(--text-secondary);
+        }
+
+        .month-badge.current {
+            background: rgba(255, 184, 34, 0.2);
+            color: var(--warning);
+            animation: pulse 2s infinite;
+        }
+        
+        /* --- Tabla de Calendario (Nuevo Diseño) --- */
+
+        .calendar-table-wrapper {
+            overflow-x: auto;
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 1px; 
+            border: 1px solid var(--border-color);
+        }
+
+        .activity-calendar-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            min-width: 1300px; /* Ancho mínimo para la responsividad del scroll */
+        }
+
+        .activity-calendar-table th, 
+        .activity-calendar-table td {
+            padding: 12px 10px;
+            text-align: center;
+            border-bottom: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
+            white-space: nowrap; 
+            font-size: 0.85rem;
+        }
+
+        .activity-calendar-table thead th {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .activity-calendar-table tbody tr:hover td {
+            background: #3e425a;
+        }
+
+        /* Colores de estado en la tabla (X) */
+        .status-completed {
+            background-color: rgba(0, 214, 143, 0.15); /* Verde suave */
+            color: var(--success);
+            font-weight: 700;
+        }
+
+        .status-current {
+            background-color: rgba(255, 184, 34, 0.15); /* Amarillo suave */
+            color: var(--warning);
+            font-weight: 700;
+            animation: pulse-border 1.5s infinite;
+        }
+
+        .status-pending {
+            background-color: rgba(246, 78, 96, 0.1); /* Rojo suave, para indicar futuro/no iniciado */
+            color: var(--danger);
+        }
+        
+        .status-unscheduled {
+            background-color: var(--bg-secondary);
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+        
+        @keyframes pulse-border {
+            0% { box-shadow: inset 0 0 0 0 rgba(255, 184, 34, 0.3); }
+            50% { box-shadow: inset 0 0 0 2px rgba(255, 184, 34, 0.8); }
+            100% { box-shadow: inset 0 0 0 0 rgba(255, 184, 34, 0.3); }
+        }
+
+        /* Columna de Progreso */
+        .progress-cell {
+            width: 120px;
+            text-align: left !important;
+            position: relative;
+            font-weight: 600;
+        }
+
+        .table-progress-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 100%;
+            background: var(--bg-secondary);
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        .table-progress-fill {
+            height: 100%;
+            background: rgba(64, 153, 255, 0.1);
+            transition: width 1s ease-out;
+        }
+
+        .progress-cell > div:not(.table-progress-bar) { /* El porcentaje de texto */
+            position: relative;
+            z-index: 2;
+            padding-left: 15px;
+        }
+
+
+        /* Columnas Fijas (Sticky) para Responsividad */
+        .sticky-col-1, .sticky-col-2 {
+            position: sticky;
+            left: 0;
+            z-index: 20;
+            background: var(--bg-tertiary);
+        }
+
+        .sticky-col-1 {
+            left: 0;
+            min-width: 180px;
+            text-align: left !important;
+        }
+        .sticky-col-2 {
+            left: 181px; /* Ancho de Columna 1 + 1px de borde */
+            min-width: 250px;
+            text-align: left !important;
+        }
+
+        .activity-calendar-table thead .sticky-col-1,
+        .activity-calendar-table thead .sticky-col-2 {
+            background: #444866; 
+            z-index: 30;
+        }
+        
+        /* Final cleanup */
+        .activity-calendar-table thead th:last-child,
+        .activity-calendar-table tbody td:last-child {
+            border-right: none;
+        }
+
+        /* --- Responsividad --- */
+        @media (max-width: 1200px) {
+            .charts-grid {
+                grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .activity-row {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .stat-value {
+                font-size: 2.2rem;
+            }
+            
+            .controls-container {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .tabs {
+                justify-content: space-around;
+            }
+            
+            .filter-group {
+                justify-content: space-between;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Dashboard de Actividades</h1>
+            <p class="subtitle">Panel de Control - Año Fiscal 2025 | Seguimiento y Análisis de Actividades</p>
+        </header>
+
+        <div class="controls-container">
+            <div class="filter-group">
+                <label for="categoryFilter">Categoría:</label>
+                <select id="categoryFilter" class="filter-select">
+                    <option value="all">Todas</option>
+                </select>
+            </div>
+            
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('estadisticas')">📊 Estadísticas</button>
+                <button class="tab-btn" onclick="switchTab('actividades')">📋 Actividades</button>
+                <button class="tab-btn" onclick="switchTab('calendario')">📅 Calendario</button>
+            </div>
+        </div>
+        <div id="content">
+            </div>
+    </div>
+
+
+    <script>
+        // INTEGRACIÓN DE DATOS JSON DIRECTAMENTE EN EL CÓDIGO
+        const initialActivitiesData = [
+             {
+              "Categoria": "Crecimiento en Cristo",
+              "Actividad": "Danzas ",
+              "Jul-25": "X",
+              "Aug-25": "X",
+              "Sep-25": "X",
+              "Oct-25": "X",
+              "Nov-25": "X",
+              "Dec-25": "X",
+              "Feb-26": "X",
+              "Mar-26": "X",
+              "Apr-26": "X",
+              "May-26": "X",
+              "Jun-26": "X"
+             },
+             {
+              "Categoria": "Crecimiento en Cristo",
+              "Actividad": "Escuelas CEFI",
+              "Jul-25": "X",
+              "Aug-25": "X",
+              "Sep-25": "X",
+              "Oct-25": "X",
+              "Nov-25": "X",
+              "Dec-25": "X",
+              "Feb-26": "X",
+              "Mar-26": "X",
+              "Apr-26": "X",
+              "May-26": "X",
+              "Jun-26": "X"
+             },
+             {
+              "Categoria": "Crecimiento en Cristo",
+              "Actividad": "Campamento ",
+              "Apr-26": "X"
+             },
+             {
+              "Categoria": "Crecimiento en Cristo",
+              "Actividad": "Gospel Project",
+              "Aug-25": "X"
+             },
+             {
+              "Categoria": "Bienestar Integrado",
+              "Actividad": "Talleres QAVAH",
+              "Jul-25": "X",
+              "Aug-25": "X",
+              "Sep-25": "X",
+              "Oct-25": "X",
+              "Nov-25": "X",
+              "Dec-25": "X",
+              "Feb-26": "X",
+              "Mar-26": "X",
+              "Apr-26": "X",
+              "May-26": "X",
+              "Jun-26": "X"
+             },
+             {
+              "Categoria": "Bienestar Integrado",
+              "Actividad": "Talleres crecer con amor ",
+              "Jul-25": "X",
+              "Aug-25": "X",
+              "Sep-25": "X",
+              "Oct-25": "X",
+              "Nov-25": "X",
+              "Dec-25": "X",
+              "Feb-26": "X",
+              "Mar-26": "X",
+              "Apr-26": "X",
+              "May-26": "X",
+              "Jun-26": "X"
+             },
+             {
+              "Categoria": "Bienestar Integrado",
+              "Actividad": "Talleres de spa para el alma ",
+              "Jul-25": "X",
+              "Aug-25": "X",
+              "Sep-25": "X",
+              "Oct-25": "X",
+              "Nov-25": "X",
+              "Dec-25": "X",
+              "Feb-26": "X",
+              "Mar-26": "X",
+              "Apr-26": "X",
+              "May-26": "X",
+              "Jun-26": "X"
+             },
+             {
+              "Categoria": "Bienestar Integrado",
+              "Actividad": "Grupos de apoyo emocional ",
+              "Jul-25": "X",
+              "Aug-25": "X",
+              "Sep-25": "X",
+              "Oct-25": "X",
+              "Nov-25": "X",
+              "Dec-25": "X",
+              "Feb-26": "X",
+              "Mar-26": "X",
+              "Apr-26": "X",
+              "May-26": "X",
+              "Jun-26": "X"
+             },
+             {
+              "Categoria": "Bienestar Integrado",
+              "Actividad": "Encuentros especiales ",
+              "Jul-25": "X",
+              "Aug-25": "X",
+              "Sep-25": "X",
+              "Oct-25": "X",
+              "Nov-25": "X",
+              "Dec-25": "X",
+              "Feb-26": "X",
+              "Mar-26": "X",
+              "Apr-26": "X",
+              "May-26": "X",
+              "Jun-26": "X"
+             },
+             {
+              "Categoria": "Capacidad de Autoeconomica",
+              "Actividad": "Proyecto de vida ",
+              "Jul-25": "X",
+              "Aug-25": "X",
+              "Sep-25": "X",
+              "Oct-25": "X",
+              "Nov-25": "X",
+              "Feb-26": "X",
+              "Mar-26": "X",
+              "Apr-26": "X",
+              "May-26": "X"
+             },
+             {
+              "Categoria": "Capacidad de Autoeconomica",
+              "Actividad": "Clases de emprendimiento ",
+              "Jul-25": "X",
+              "Aug-25": "X",
+              "Sep-25": "X",
+              "Oct-25": "X",
+              "Nov-25": "X",
+              "Dec-25": "X",
+              "Feb-26": "X",
+              "Mar-26": "X",
+              "Apr-26": "X",
+              "May-26": "X",
+              "Jun-26": "X"
+             },
+             {
+              "Categoria": "Capacidad de Autoeconomica",
+              "Actividad": "Pasantias en empresas",
+              "Jul-25": "X",
+              "Aug-25": "X",
+              "Sep-25": "X",
+              "Oct-25": "X",
+              "Nov-25": "X",
+              "Dec-25": "X",
+              "Feb-26": "X",
+              "Mar-26": "X",
+              "Apr-26": "X",
+              "May-26": "X",
+              "Jun-26": "X"
+             },
+             {
+              "Categoria": "Capacidad de Autoeconomica",
+              "Actividad": "Clases de informatica ",
+              "Jul-25": "X",
+              "Aug-25": "X",
+              "Sep-25": "X",
+              "Oct-25": "X",
+              "Nov-25": "X",
+              "Dec-25": "X",
+              "Feb-26": "X",
+              "Mar-26": "X",
+              "Apr-26": "X",
+              "May-26": "X",
+              "Jun-26": "X"
+             },
+             {
+              "Categoria": "Capacidad de Autoeconomica",
+              "Actividad": "Clases de ingles ",
+              "Jul-25": "X",
+              "Aug-25": "X",
+              "Sep-25": "X",
+              "Oct-25": "X",
+              "Nov-25": "X",
+              "Dec-25": "X",
+              "Feb-26": "X",
+              "Mar-26": "X",
+              "Apr-26": "X",
+              "May-26": "X",
+              "Jun-26": "X"
+             },
+             {
+              "Categoria": "Transformacion Social",
+              "Actividad": "Visitas a fundaciones ",
+              "Jul-25": "X",
+              "Aug-25": "X",
+              "Sep-25": "X",
+              "Oct-25": "X",
+              "Nov-25": "X",
+              "Dec-25": "X",
+              "Feb-26": "X",
+              "Mar-26": "X",
+              "Apr-26": "X",
+              "May-26": "X",
+              "Jun-26": "X"
+             },
+             {
+              "Categoria": "Transformacion Social",
+              "Actividad": "Servicio Comunitario ",
+              "Jul-25": "X",
+              "Aug-25": "X",
+              "Sep-25": "X",
+              "Oct-25": "X",
+              "Nov-25": "X",
+              "Dec-25": "X",
+              "Feb-26": "X",
+              "Mar-26": "X",
+              "Apr-26": "X",
+              "May-26": "X",
+              "Jun-26": "X"
+             },
+             {
+              "Categoria": "Transformacion Social",
+              "Actividad": "Clases de liderazgo ",
+              "Jul-25": "X",
+              "Aug-25": "X",
+              "Sep-25": "X",
+              "Oct-25": "X",
+              "Nov-25": "X",
+              "Dec-25": "X",
+              "Feb-26": "X",
+              "Mar-26": "X",
+              "Apr-26": "X",
+              "May-26": "X",
+              "Jun-26": "X"
+             },
+             {
+              "Categoria": "Transformacion Social",
+              "Actividad": "Diplomado ",
+              "Jul-25": "X",
+              "Aug-25": "X",
+              "Sep-25": "X",
+              "Oct-25": "X",
+              "Nov-25": "X",
+              "Dec-25": "X",
+              "Feb-26": "X",
+              "Mar-26": "X",
+              "Apr-26": "X",
+              "May-26": "X",
+              "Jun-26": "X"
+             },
+             {
+              "Categoria": "Transformacion Social",
+              "Actividad": "Jovenes Lideres ",
+              "Jul-25": "X",
+              "Aug-25": "X",
+              "Sep-25": "X",
+              "Oct-25": "X",
+              "Nov-25": "X",
+              "Dec-25": "X",
+              "Feb-26": "X",
+              "Mar-26": "X",
+              "Apr-26": "X",
+              "May-26": "X",
+              "Jun-26": "X"
+             },
+             {
+              "Categoria": "Formación Academica",
+              "Actividad": "Clases de Guitarra ",
+              "Jul-25": "X",
+              "Aug-25": "X",
+              "Sep-25": "X",
+              "Oct-25": "X",
+              "Nov-25": "X",
+              "Dec-25": "X",
+              "Feb-26": "X",
+              "Mar-26": "X",
+              "Apr-26": "X",
+              "May-26": "X",
+              "Jun-26": "X"
+             },
+             {
+              "Categoria": "Formación Academica",
+              "Actividad": "Clases de Baile",
+              "Jul-25": "X",
+              "Aug-25": "X",
+              "Sep-25": "X",
+              "Oct-25": "X",
+              "Nov-25": "X",
+              "Dec-25": "X",
+              "Feb-26": "X",
+              "Mar-26": "X",
+              "Apr-26": "X",
+              "May-26": "X",
+              "Jun-26": "X"
+             },
+             {
+              "Categoria": "Formación Academica",
+              "Actividad": "Clases de Canto",
+              "Jul-25": "X",
+              "Aug-25": "X",
+              "Sep-25": "X",
+              "Oct-25": "X",
+              "Nov-25": "X",
+              "Dec-25": "X",
+              "Feb-26": "X",
+              "Mar-26": "X",
+              "Apr-26": "X",
+              "May-26": "X",
+              "Jun-26": "X"
+             },
+             {
+              "Categoria": "Formación Academica",
+              "Actividad": "Clases de Dibujo",
+              "Jul-25": "X",
+              "Aug-25": "X",
+              "Sep-25": "X",
+              "Oct-25": "X",
+              "Nov-25": "X",
+              "Dec-25": "X",
+              "Feb-26": "X",
+              "Mar-26": "X",
+              "Apr-26": "X",
+              "May-26": "X",
+              "Jun-26": "X"
+             },
+             {
+              "Categoria": "Formación Academica",
+              "Actividad": "Clases de Artes escenicas",
+              "Jul-25": "X",
+              "Aug-25": "X",
+              "Sep-25": "X",
+              "Oct-25": "X",
+              "Nov-25": "X",
+              "Dec-25": "X",
+              "Feb-26": "X",
+              "Mar-26": "X",
+              "Apr-26": "X",
+              "May-26": "X",
+              "Jun-26": "X"
+             }
+        ];
+        // FIN DE INTEGRACIÓN DE DATOS JSON
+
+        const months = {
+            'Jul-25': { name: 'Julio 2025', index: 0 },
+            'Aug-25': { name: 'Agosto 2025', index: 1 },
+            'Sep-25': { name: 'Septiembre 2025', index: 2 },
+            'Oct-25': { name: 'Octubre 2025', index: 3 },
+            'Nov-25': { name: 'Noviembre 2025', index: 4 },
+            'Dec-25': { name: 'Diciembre 2025', index: 5 },
+            'Jan-26': { name: 'Enero 2026', index: 6 },
+            'Feb-26': { name: 'Febrero 2026', index: 7 },
+            'Mar-26': { name: 'Marzo 2026', index: 8 },
+            'Apr-26': { name: 'Abril 2026', index: 9 },
+            'May-26': { name: 'Mayo 2026', index: 10 },
+            'Jun-26': { name: 'Junio 2026', index: 11 }
+        };
+
+        // El mes actual es Nov-25
+        const currentMonth = 'Nov-25'; 
+        let activitiesData = [];
+        let charts = {};
+        
+        // Variable global para el filtro de Categoría (sin filtro de mes)
+        let selectedCategory = 'all';
+
+        // =========================================================================
+        // FUNCIONES DE UTILIDAD
+        // =========================================================================
+
+        function getMonthStatus(monthKey) {
+            const currentIndex = months[currentMonth].index;
+            const monthIndex = months[monthKey].index;
+            
+            if (monthIndex < currentIndex) return 'completed'; // Pasado (Verde)
+            if (monthIndex === currentIndex) return 'current';  // Actual (Amarillo)
+            return 'pending'; // Futuro (Rojo suave)
+        }
+
+        function calculateProgress(activity) {
+            const monthKeys = Object.keys(months);
+            
+            // Total de meses programados (con 'X')
+            const totalScheduledMonths = monthKeys.filter(key => activity[key] === 'X').length;
+            
+            // Meses programados que ya pasaron o son el mes actual
+            const completedOrCurrentMonths = monthKeys.filter(key => {
+                return activity[key] === 'X' && getMonthStatus(key) !== 'pending';
+            }).length;
+            
+            return totalScheduledMonths > 0 ? (completedOrCurrentMonths / totalScheduledMonths) * 100 : 0;
+        }
+
+        function calculateCategoryProgress(category, dataToUse) {
+            const categoryActivities = dataToUse.filter(a => a.Categoria === category);
+            const totalProgress = categoryActivities.reduce((sum, activity) => sum + calculateProgress(activity), 0);
+            return categoryActivities.length > 0 ? totalProgress / categoryActivities.length : 0;
+        }
+
+        // =========================================================================
+        // FUNCIONES DE FILTRADO Y MANEJO DE ESTADO
+        // =========================================================================
+
+        function populateFilters() {
+            const categories = [...new Set(activitiesData.map(a => a.Categoria).filter(c => c))].sort();
+            const categoryFilter = document.getElementById('categoryFilter');
+            
+            categories.forEach(category => {
+                const option = document.createElement('option');
+                option.value = category;
+                option.textContent = category;
+                categoryFilter.appendChild(option);
+            });
+            
+            // Listener para el filtro de Categoría
+            categoryFilter.addEventListener('change', (e) => {
+                selectedCategory = e.target.value;
+                renderDashboard();
+            });
+        }
+
+        function getFilteredData() {
+            let filteredData = activitiesData;
+
+            // 1. Filtrar por Categoría
+            if (selectedCategory !== 'all') {
+                filteredData = filteredData.filter(a => a.Categoria === selectedCategory);
+            }
+            
+            return filteredData;
+        }
+
+        // =========================================================================
+        // FUNCIÓN PRINCIPAL DE RENDERIZADO
+        // =========================================================================
+
+        function renderDashboard() {
+            const filteredData = getFilteredData();
+            const categories = [...new Set(filteredData.map(a => a.Categoria))];
+            const allCategories = [...new Set(activitiesData.map(a => a.Categoria))]; 
+            const totalActivities = filteredData.length;
+            
+            // Mensaje si no hay resultados (solo ocurriría si se filtra por Categoría)
+            if (totalActivities === 0) {
+                document.getElementById('content').innerHTML = `
+                    <div style="text-align: center; padding: 40px; border-radius: 12px; margin-top: 30px; background: var(--bg-secondary); border: 2px dashed var(--accent-blue);">
+                        <h3 style="color: var(--accent-blue);">ℹ️ Sin Resultados</h3>
+                        <p style="color: var(--text-secondary); margin-top: 10px;">No hay actividades que coincidan con la categoría seleccionada.</p>
+                    </div>
+                `;
+                Object.values(charts).forEach(chart => chart.destroy());
+                charts = {};
+                return;
+            }
+            
+            // Progreso total de las actividades VISIBLES (promedio de los items filtrados)
+            const visibleProgress = filteredData.reduce((sum, activity) => sum + calculateProgress(activity), 0) / totalActivities;
+
+
+            const contentDiv = document.getElementById('content');
+            
+            // La estructura del contenido se define aquí
+            contentDiv.innerHTML = `
+                <div id="estadisticas" class="tab-content active">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-label">Actividades Visibles</div>
+                            <div class="stat-value">${totalActivities}</div>
+                            <div class="progress-bar"><div class="progress-fill" style="width: 100%"></div></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Progreso Filtrado (Avg)</div>
+                            <div class="stat-value">${visibleProgress.toFixed(1)}%</div>
+                            <div class="progress-bar"><div class="progress-fill" style="width: ${visibleProgress}%"></div></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Categorías Visibles</div>
+                            <div class="stat-value">${categories.length}</div>
+                            <div class="progress-bar"><div class="progress-fill" style="width: ${(categories.length / allCategories.length) * 100}%"></div></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Actividades en ${currentMonth.split('-')[0]}</div>
+                            <div class="stat-value">${filteredData.filter(a => a[currentMonth] === 'X').length}</div>
+                            <div class="progress-bar"><div class="progress-fill" style="width: ${(filteredData.filter(a => a[currentMonth] === 'X').length / totalActivities) * 100}%"></div></div>
+                        </div>
+                    </div>
+
+                    <div class="charts-grid">
+                        <div class="chart-container"><h3 class="chart-title">Progreso por Categoría</h3><canvas id="categoryChart"></canvas></div>
+                        <div class="chart-container"><h3 class="chart-title">Distribución de Actividades</h3><canvas id="pieChart"></canvas></div>
+                        <div class="chart-container"><h3 class="chart-title">Actividades por Mes</h3><canvas id="lineChart"></canvas></div>
+                        <div class="chart-container"><h3 class="chart-title">Comparativa Mensual</h3><canvas id="barChart"></canvas></div>
+                    </div>
+                </div>
+
+                <div id="actividades" class="tab-content">
+                    ${categories.map(category => {
+                        const categoryActivities = filteredData.filter(a => a.Categoria === category);
+                        const progress = calculateCategoryProgress(category, filteredData);
+                        
+                        return `
+                            <div class="category-section">
+                                <div class="category-header">
+                                    <div class="category-name">${category}</div>
+                                    <div class="category-progress">${progress.toFixed(1)}%</div>
+                                </div>
+                                <div class="progress-bar"><div class="progress-fill" style="width: ${progress}%"></div></div>
+                                <div class="activity-grid" style="margin-top: 20px;">
+                                    ${categoryActivities.map(activity => `
+                                        <div class="activity-row">
+                                            <div class="activity-name">${activity.Actividad}</div>
+                                            <div class="months-grid">
+                                                ${Object.keys(months).map(monthKey => {
+                                                    if (activity[monthKey] === 'X') {
+                                                        const status = getMonthStatus(monthKey);
+                                                        const monthName = monthKey.replace('-', ' ').substring(0, 3);
+                                                        return `<span class="month-badge ${status}">${monthName}</span>`;
+                                                    }
+                                                    return '';
+                                                }).join('')}
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+                
+                <div id="calendario" class="tab-content">
+                    ${renderCalendarView(filteredData)}
+                </div>
+            `;
+            
+            // El tab 'estadisticas' es el primero en ser activo
+            switchTab('estadisticas'); 
+
+            renderCharts(filteredData, categories);
+        }
+
+        // =========================================================================
+        // FUNCIÓN DE TABLA DE CALENDARIO (NUEVO REQUERIMIENTO)
+        // =========================================================================
+
+        function renderCalendarView(data) {
+            const monthKeys = Object.keys(months);
+            
+            // Clases CSS para los colores de estado
+            const statusClassMap = {
+                'completed': 'status-completed', 
+                'current': 'status-current',     
+                'pending': 'status-pending'      
+            };
+
+            return `
+                <div class="calendar-table-wrapper">
+                    <table class="activity-calendar-table">
+                        <thead>
+                            <tr>
+                                <th class="sticky-col-1">Categoría</th>
+                                <th class="sticky-col-2">Actividad</th>
+                                ${monthKeys.map(key => `<th>${months[key].name.split(' ')[0]}</th>`).join('')}
+                                <th>Progreso (%)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${data.map(activity => {
+                                const progress = calculateProgress(activity);
+                                return `
+                                    <tr>
+                                        <td class="sticky-col-1">${activity.Categoria}</td>
+                                        <td class="sticky-col-2">${activity.Actividad}</td>
+                                        ${monthKeys.map(key => {
+                                            const isScheduled = activity[key] === 'X';
+                                            const status = getMonthStatus(key);
+                                            
+                                            let content = isScheduled ? 'X' : '';
+                                            let cellClass = isScheduled ? statusClassMap[status] : 'status-unscheduled';
+                                            
+                                            return `<td class="${cellClass}">${content}</td>`;
+                                        }).join('')}
+                                        <td class="progress-cell">
+                                            <div class="table-progress-bar">
+                                                <div class="table-progress-fill" style="width: ${progress}%"></div>
+                                            </div>
+                                            <div>${progress.toFixed(1)}%</div>
+                                        </td>
+                                    </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // FUNCIONES DE GRÁFICOS (ACTUALIZADAS PARA USAR DATOS FILTRADOS Y DISEÑO OSCURO)
+        // =========================================================================
+
+        function renderCharts(data, categories) {
+            Object.values(charts).forEach(chart => chart.destroy());
+            charts = {};
+
+            const chartColors = [
+                'rgba(124, 157, 212, 0.8)', 'rgba(168, 213, 186, 0.8)', 'rgba(184, 169, 212, 0.8)', 
+                'rgba(232, 180, 200, 0.8)', 'rgba(244, 207, 176, 0.8)'
+            ];
+
+            const borderColors = [
+                'rgba(124, 157, 212, 1)', 'rgba(168, 213, 186, 1)', 'rgba(184, 169, 212, 1)', 
+                'rgba(232, 180, 200, 1)', 'rgba(244, 207, 176, 1)'
+            ];
+
+            // --- 1. Progreso por Categoría (Bar Chart) ---
+            const categoryProgressData = categories.map(cat => {
+                const catActivities = data.filter(a => a.Categoria === cat);
+                const totalProgress = catActivities.reduce((sum, activity) => sum + calculateProgress(activity), 0);
+                return catActivities.length > 0 ? (totalProgress / catActivities.length) : 0;
+            });
+            const categoryChartCtx = document.getElementById('categoryChart').getContext('2d');
+            charts.categoryChart = new Chart(categoryChartCtx, {
+                type: 'bar',
+                data: {
+                    labels: categories,
+                    datasets: [{
+                        label: 'Progreso (%)',
+                        data: categoryProgressData,
+                        backgroundColor: chartColors.slice(0, categories.length),
+                        borderColor: borderColors.slice(0, categories.length),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: { beginAtZero: true, max: 100, title: { display: true, text: 'Progreso (%)', color: 'var(--text-secondary)' }, ticks: { color: 'var(--text-secondary)' }, grid: { color: 'var(--border-color)' } },
+                        x: { ticks: { color: 'var(--text-secondary)' }, grid: { display: false } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            // --- 2. Distribución de Actividades (Pie Chart) ---
+            const activityCounts = categories.map(cat => data.filter(a => a.Categoria === cat).length);
+            const pieChartCtx = document.getElementById('pieChart').getContext('2d');
+            charts.pieChart = new Chart(pieChartCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: categories,
+                    datasets: [{
+                        data: activityCounts,
+                        backgroundColor: chartColors.slice(0, categories.length),
+                        borderColor: 'var(--bg-secondary)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: 'var(--text-secondary)' } },
+                        title: { display: false }
+                    }
+                }
+            });
+
+            // --- 3. Actividades por Mes (Line Chart) ---
+            const monthLabels = Object.values(months).map(m => m.name.split(' ')[0]);
+            const activitiesPerMonth = Object.keys(months).map(monthKey => {
+                return data.filter(a => a[monthKey] === 'X').length;
+            });
+
+            const lineChartCtx = document.getElementById('lineChart').getContext('2d');
+            charts.lineChart = new Chart(lineChartCtx, {
+                type: 'line',
+                data: {
+                    labels: monthLabels,
+                    datasets: [{
+                        label: 'Actividades Programadas',
+                        data: activitiesPerMonth,
+                        borderColor: 'var(--accent-blue)',
+                        backgroundColor: 'rgba(64, 153, 255, 0.2)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: { beginAtZero: true, title: { display: true, text: 'N° de Actividades', color: 'var(--text-secondary)' }, ticks: { precision: 0, color: 'var(--text-secondary)' }, grid: { color: 'var(--border-color)' } },
+                        x: { ticks: { color: 'var(--text-secondary)' }, grid: { color: 'var(--border-color)' } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+            
+            // --- 4. Comparativa Mensual (Bar Chart: Total de Actividades en meses pasados) ---
+            const currentMonthIndex = months[currentMonth].index;
+            const pastAndCurrentMonthsKeys = Object.keys(months).filter(key => months[key].index <= currentMonthIndex);
+            
+            const totalActivitiesPerPastMonth = pastAndCurrentMonthsKeys.map(monthKey => {
+                 return data.filter(a => a[monthKey] === 'X').length;
+            });
+
+            const barChartCtx = document.getElementById('barChart').getContext('2d');
+            charts.barChart = new Chart(barChartCtx, {
+                type: 'bar',
+                data: {
+                    labels: pastAndCurrentMonthsKeys.map(key => months[key].name.split(' ')[0]),
+                    datasets: [{
+                        label: 'Actividades Realizadas / Programadas',
+                        data: totalActivitiesPerPastMonth,
+                        backgroundColor: 'var(--accent-green)',
+                        borderColor: 'var(--success)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        x: { ticks: { color: 'var(--text-secondary)' }, grid: { display: false } },
+                        y: { beginAtZero: true, title: { display: true, text: 'N° de Actividades', color: 'var(--text-secondary)' }, ticks: { precision: 0, color: 'var(--text-secondary)' }, grid: { color: 'var(--border-color)' } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+        }
+        
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            document.getElementById(tabId).classList.add('active');
+            document.querySelector(`.tab-btn[onclick="switchTab('${tabId}')"`).classList.add('active');
+            
+            // Re-renderizar gráficos si cambiamos a estadísticas
+            if (tabId === 'estadisticas' && Object.keys(charts).length === 0) {
+                 const filteredData = getFilteredData();
+                 const categories = [...new Set(filteredData.map(a => a.Categoria))];
+                 renderCharts(filteredData, categories);
+            }
+        }
+
+        // =========================================================================
+        // FUNCIÓN DE INICIALIZACIÓN
+        // =========================================================================
+
+        function initializeApp() {
+            // Limpiar y cargar datos
+            activitiesData = initialActivitiesData.filter(item => item !== null && item.Categoria);
+            
+            // 1. Poblar filtros (solo Categoría)
+            populateFilters();
+            
+            // 2. Establecer el valor predeterminado del filtro a 'all' y aplicar visualmente
+            selectedCategory = 'all';
+            document.getElementById('categoryFilter').value = 'all';
+            
+            // 3. Renderizar el dashboard inicial
+            renderDashboard();
+        }
+
+        // Llamar a la función de inicialización cuando el script se cargue.
+        initializeApp();
+        
+    </script>
+</body>
+</html>

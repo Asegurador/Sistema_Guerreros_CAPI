@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compilando... | Dev Mode</title>
+    <style> 
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Fira Code', monospace;
+            background: #0d1117;
+            color: #00ff00;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Matriz de fondo */
+        .matrix {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.15;
+            z-index: 0;
+        }
+
+        /* Grid de fondo */
+        .grid-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 255, 0, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 0, 0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: 0;
+        }
+
+        /* Contenedor principal */
+        .container {
+            position: relative;
+            z-index: 1;
+            padding: 20px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header estilo terminal */
+        .terminal-header {
+            background: #161b22;
+            border: 2px solid #00ff00;
+            border-radius: 8px 8px 0 0;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.3);
+        }
+
+        .terminal-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .btn-red { background: #ff5f56; box-shadow: 0 0 5px #ff5f56; }
+        .btn-yellow { background: #ffbd2e; box-shadow: 0 0 5px #ffbd2e; }
+        .btn-green { background: #27c93f; box-shadow: 0 0 5px #27c93f; }
+
+        .terminal-title {
+            color: #00ff00;
+            font-size: 14px;
+            flex: 1;
+            text-align: center;
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { text-shadow: 0 0 5px #00ff00; }
+            50% { text-shadow: 0 0 20px #00ff00, 0 0 30px #00ff00; }
+        }
+
+        /* Terminal body */
+        .terminal-body {
+            background: #0d1117;
+            border: 2px solid #00ff00;
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            padding: 30px;
+            flex: 1;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(0, 255, 0, 0.2);
+            position: relative;
+        }
+
+        /* Logo ASCII */
+        .ascii-logo {
+            color: #00ff00;
+            font-size: 10px;
+            line-height: 1.2;
+            margin-bottom: 30px;
+            text-shadow: 0 0 10px #00ff00;
+            animation: flicker 0.1s infinite;
+        }
+
+        @keyframes flicker {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.95; }
+        }
+
+        /* Líneas de código */
+        .code-line {
+            margin: 8px 0;
+            opacity: 0;
+            animation: fadeIn 0.3s forwards;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        .prompt {
+            color: #58a6ff;
+            margin-right: 10px;
+        }
+
+        .success {
+            color: #3fb950;
+        }
+
+        .error {
+            color: #f85149;
+        }
+
+        .warning {
+            color: #d29922;
+        }
+
+        .info {
+            color: #58a6ff;
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 10px;
+            height: 18px;
+            background: #00ff00;
+            animation: blink 1s infinite;
+            margin-left: 5px;
+        }
+
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+
+        /* Barra de progreso */
+        .progress-container {
+            margin: 30px 0;
+            background: #161b22;
+            border: 1px solid #00ff00;
+            border-radius: 4px;
+            padding: 3px;
+            box-shadow: inset 0 0 10px rgba(0, 255, 0, 0.2);
+        }
+
+        .progress-bar {
+            height: 25px;
+            background: linear-gradient(90deg, #00ff00, #00aa00);
+            border-radius: 2px;
+            width: 0%;
+            animation: loading 3s ease-in-out infinite;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 10px #00ff00;
+        }
+
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 1s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        @keyframes loading {
+            0% { width: 0%; }
+            100% { width: 98%; }
+        }
+
+        /* Stats */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .stat-box {
+            background: #161b22;
+            border: 1px solid #00ff00;
+            border-radius: 6px;
+            padding: 15px;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.1);
+            transition: all 0.3s;
+        }
+
+        .stat-box:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 25px rgba(0, 255, 0, 0.3);
+        }
+
+        .stat-label {
+            color: #8b949e;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            color: #00ff00;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 0 0 10px #00ff00;
+        }
+
+        /* Footer */
+        .footer-info {
+            margin-top: auto;
+            padding-top: 20px;
+            border-top: 1px solid rgba(0, 255, 0, 0.3);
+            text-align: center;
+            color: #8b949e;
+            font-size: 12px;
+        }
+
+        .footer-info a {
+            color: #58a6ff;
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+
+        .footer-info a:hover {
+            color: #00ff00;
+            text-shadow: 0 0 10px #00ff00;
+        }
+
+        /* Partículas */
+        .particle {
+            position: fixed;
+            width: 2px;
+            height: 2px;
+            background: #00ff00;
+            pointer-events: none;
+            animation: float 3s linear infinite;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(100vh) translateX(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100px) translateX(100px);
+                opacity: 0;
+            }
+        }
+
+        /* Logos tecnológicos */
+        .tech-stack {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+
+        .tech-icon {
+            font-size: 48px;
+            filter: grayscale(100%);
+            opacity: 0.5;
+            animation: techPulse 2s ease-in-out infinite;
+            transition: all 0.3s;
+        }
+
+        .tech-icon:hover {
+            filter: grayscale(0%);
+            opacity: 1;
+            transform: scale(1.2);
+        }
+
+        @keyframes techPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* Escaneo */
+        .scan-line {
+            position: fixed;
+            width: 100%;
+            height: 2px;
+            background: rgba(0, 255, 0, 0.5);
+            box-shadow: 0 0 10px #00ff00;
+            animation: scan 4s linear infinite;
+            z-index: 10;
+        }
+
+        @keyframes scan {
+            0% { top: 0%; }
+            100% { top: 100%; }
+        }
+
+        .glitch {
+            animation: glitch 1s infinite;
+        }
+
+        @keyframes glitch {
+            0%, 90%, 100% { transform: translate(0); }
+            92% { transform: translate(-2px, 2px); }
+            94% { transform: translate(2px, -2px); }
+            96% { transform: translate(-2px, -2px); }
+            98% { transform: translate(2px, 2px); }
+        }
+    </style>
+</head>
+<body>
+    <canvas class="matrix"></canvas>
+    <div class="grid-bg"></div>
+    <div class="scan-line"></div>
+
+    <div class="container">
+        <div class="terminal-header">
+            <div class="terminal-buttons">
+                <div class="btn btn-red"></div>
+                <div class="btn btn-yellow"></div>
+                <div class="btn btn-green"></div>
+            </div>
+            <div class="terminal-title">◢ COMPILANDO PROYECTO | DEV_BUILD_v2.3.1 ◣</div>
+        </div>
+
+        <div class="terminal-body">
+            <pre class="ascii-logo">
+    ██████╗ ███████╗██╗   ██╗    ███╗   ███╗ ██████╗ ██████╗ ███████╗
+    ██╔══██╗██╔════╝██║   ██║    ████╗ ████║██╔═══██╗██╔══██╗██╔════╝
+    ██║  ██║█████╗  ██║   ██║    ██╔████╔██║██║   ██║██║  ██║█████╗  
+    ██║  ██║██╔══╝  ╚██╗ ██╔╝    ██║╚██╔╝██║██║   ██║██║  ██║██╔══╝  
+    ██████╔╝███████╗ ╚████╔╝     ██║ ╚═╝ ██║╚██████╔╝██████╔╝███████╗
+    ╚═════╝ ╚══════╝  ╚═══╝      ╚═╝     ╚═╝ ╚═════╝ ╚═════╝ ╚══════╝
+            </pre>
+
+            <div id="console"></div>
+
+            <div class="progress-container">
+                <div class="progress-bar"></div>
+            </div>
+
+            <div class="stats">
+                <div class="stat-box">
+                    <div class="stat-label">⚡ COMPILANDO</div>
+                    <div class="stat-value" id="files">0</div>
+                    <div class="stat-label">archivos procesados</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">🚀 VELOCIDAD</div>
+                    <div class="stat-value" id="speed">0 MB/s</div>
+                    <div class="stat-label">throughput actual</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">⏱️ TIEMPO</div>
+                    <div class="stat-value" id="time">00:00</div>
+                    <div class="stat-label">tiempo transcurrido</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">💾 MEMORIA</div>
+                    <div class="stat-value" id="memory">0 MB</div>
+                    <div class="stat-label">en uso</div>
+                </div>
+            </div>
+
+            <div class="tech-stack">
+                <div class="tech-icon" title="React">⚛️</div>
+                <div class="tech-icon" title="Next.js">▲</div>
+                <div class="tech-icon" title="TypeScript">📘</div>
+                <div class="tech-icon" title="Node.js">🟢</div>
+                <div class="tech-icon" title="Database">🗄️</div>
+                <div class="tech-icon" title="API">🔌</div>
+            </div>
+
+            <div class="footer-info">
+                <p>🔐 Sistema en modo desarrollo | Branch: <span class="info">main</span> | Commit: <span class="warning">a3f8c92</span></p>
+                <p style="margin-top: 10px;">Powered by <span class="success">Vercel</span> ⚡ | Next.js 15 🚀 | Node v20.11.0</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Matrix effect
+        const canvas = document.querySelector('.matrix');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*()_+-=[]{}|;<>?/~`';
+        const fontSize = 14;
+        const columns = canvas.width / fontSize;
+        const drops = Array(Math.floor(columns)).fill(1);
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(13, 17, 23, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#00ff00';
+            ctx.font = fontSize + 'px monospace';
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = chars[Math.floor(Math.random() * chars.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+
+        setInterval(drawMatrix, 33);
+
+        // Console logs
+        const consoleDiv = document.getElementById('console');
+        const logs = [
+            { text: '$ npm run build', class: 'prompt', delay: 0 },
+            { text: '> Building application...', class: 'info', delay: 500 },
+            { text: '✓ Compiled successfully', class: 'success', delay: 1000 },
+            { text: '⚡ Bundling modules...', class: 'info', delay: 1500 },
+            { text: '✓ Optimized 234 modules', class: 'success', delay: 2000 },
+            { text: '🔨 Compiling TypeScript...', class: 'info', delay: 2500 },
+            { text: '✓ Type checking complete', class: 'success', delay: 3000 },
+            { text: '📦 Creating production build...', class: 'info', delay: 3500 },
+            { text: '⚠ Warning: Bundle size optimization recommended', class: 'warning', delay: 4000 },
+            { text: '✓ Build completed in 12.4s', class: 'success', delay: 4500 },
+            { text: '🚀 Deploying to Vercel...', class: 'info', delay: 5000 },
+            { text: '✓ Deployment initiated', class: 'success', delay: 5500 },
+            { text: '⏳ Running pre-deployment checks...', class: 'info', delay: 6000 },
+            { text: '✓ All systems operational', class: 'success', delay: 6500 },
+            { text: '🌐 Propagating to edge network...', class: 'info', delay: 7000 },
+            { text: '⚡ SITIO LISTO EN BREVE...', class: 'success', delay: 7500 }
+        ];
+
+        logs.forEach(log => {
+            setTimeout(() => {
+                const line = document.createElement('div');
+                line.className = `code-line ${log.class}`;
+                line.textContent = log.text;
+                consoleDiv.appendChild(line);
+                consoleDiv.scrollTop = consoleDiv.scrollHeight;
+            }, log.delay);
+        });
+
+        // Cursor parpadeante
+        setTimeout(() => {
+            const cursor = document.createElement('span');
+            cursor.className = 'cursor';
+            consoleDiv.appendChild(cursor);
+        }, 8000);
+
+        // Stats animados
+        let files = 0;
+        const filesInterval = setInterval(() => {
+            files += Math.floor(Math.random() * 15) + 5;
+            document.getElementById('files').textContent = files;
+            if (files > 850) clearInterval(filesInterval);
+        }, 200);
+
+        let speed = 0;
+        setInterval(() => {
+            speed = (Math.random() * 50 + 100).toFixed(1);
+            document.getElementById('speed').textContent = speed + ' MB/s';
+        }, 500);
+
+        let seconds = 0;
+        setInterval(() => {
+            seconds++;
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            document.getElementById('time').textContent = 
+                `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }, 1000);
+
+        let memory = 0;
+        setInterval(() => {
+            memory = Math.floor(Math.random() * 200 + 500);
+            document.getElementById('memory').textContent = memory + ' MB';
+        }, 800);
+
+        // Crear partículas
+        for (let i = 0; i < 20; i++) {
+            setTimeout(() => {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 3 + 's';
+                document.body.appendChild(particle);
+            }, i * 200);
+        }
+    </script>
+</body>
+</html>

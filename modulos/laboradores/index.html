@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Directorio de Personal - CAPI CO0678</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+    <style>
+        /* 1. VARIABLES & PALETA PASTEL/TEMA */
+        :root {
+            /* Modo Claro (Light Mode) */
+            --bg-primary: #F8F9FA;
+            --bg-card: #FFFFFF;
+            --text-primary: #333333;
+            --text-secondary: #6c757d;
+            --accent: #B388FF; /* Lavanda Pastel */
+            --accent-secondary: #81D4FA; /* Azul Cielo Pastel */
+            --shadow: rgba(0, 0, 0, 0.15);
+            --modal-backdrop: rgba(0, 0, 0, 0.5);
+        }
+
+        .dark-mode {
+            /* Modo Oscuro (Dark Mode) */
+            --bg-primary: #1A202C;
+            --bg-card: #2D3748;
+            --text-primary: #E2E8F0;
+            --text-secondary: #A0AEC0;
+            --accent: #A55EEA; /* Púrpura más vibrante */
+            --accent-secondary: #42A5F5; /* Azul medio */
+            --shadow: rgba(0, 0, 0, 0.6);
+            --modal-backdrop: rgba(0, 0, 0, 0.8);
+        }
+
+        /* 2. BASE Y ESTRUCTURA GENERAL */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            /* Transición suave para el cambio de tema */
+            transition: background-color 0.4s, color 0.4s, box-shadow 0.4s;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* HEADER */
+        header {
+            display: flex;
+            flex-wrap: wrap; /* Responsivo */
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0 30px;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        header .subtitle {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+
+        /* 3. INTERRUPTOR DE TEMA */
+        .theme-switch {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.2rem;
+            color: var(--accent);
+        }
+        /* [Código del Interruptor Slider (CSS) omitido para brevedad, usando la misma lógica del diseño anterior] */
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 28px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--text-secondary);
+            transition: 0.4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: 0.4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--accent);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(22px);
+        }
+
+        /* 4. BARRA DE BÚSQUEDA */
+        .search-container {
+            display: flex;
+            align-items: center;
+            background-color: var(--bg-card);
+            padding: 15px 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px var(--shadow);
+            margin-bottom: 40px;
+            border: 1px solid var(--accent-secondary);
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        .search-container i {
+            font-size: 1.2rem;
+            color: var(--accent);
+            margin-right: 15px;
+        }
+
+        #search-input {
+            flex-grow: 1;
+            border: none;
+            padding: 5px;
+            font-size: 1rem;
+            background: transparent;
+            color: var(--text-primary);
+            outline: none;
+        }
+
+        /* 5. GRID DE EMPLEADOS (RESPONSIVE) */
+        .employee-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 30px;
+        }
+
+        /* 6. TARJETA DE EMPLEADO (CARD) - Animada y Limpia */
+        .employee-card {
+            background-color: var(--bg-card);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 8px 25px var(--shadow);
+            text-align: center;
+            cursor: pointer;
+            overflow: hidden;
+            border: 1px solid transparent;
+            /* Animación al pasar el mouse (Hover) */
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .employee-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 15px 40px var(--shadow);
+            border-color: var(--accent);
+        }
+
+        /* Avatar con degradado */
+        .avatar {
+            width: 80px;
+            height: 80px;
+            line-height: 80px;
+            border-radius: 50%;
+            margin: 0 auto 15px;
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: white;
+            background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+            box-shadow: 0 0 0 5px var(--bg-card), 0 0 0 7px var(--accent-secondary);
+        }
+
+        .employee-card h4 {
+            font-size: 1.6rem;
+            margin-bottom: 5px;
+            color: var(--text-primary);
+        }
+
+        /* Badge de Cargo (Animado) */
+        .role-badge {
+            display: inline-block;
+            background-color: var(--accent-secondary);
+            color: white;
+            padding: 6px 18px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+            /* Animación de pulsación sutil */
+            animation: pulse 4s infinite ease-in-out; 
+        }
+
+        .quick-info p {
+            margin: 8px 0;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .quick-info i {
+            color: var(--accent);
+            width: 20px; /* Alineación de iconos */
+        }
+
+        /* Botón de Detalles */
+        .details-button {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 15px;
+            font-weight: bold;
+            transition: background-color 0.3s, transform 0.2s;
+        }
+
+        .details-button:hover {
+            background-color: #8c5ae3; /* Versión más oscura de accent */
+            transform: scale(1.05);
+        }
+
+        /* 7. POPUP MODAL (DETALLES) */
+        .modal {
+            display: none; /* Oculto por defecto */
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: var(--modal-backdrop);
+            backdrop-filter: blur(5px);
+            animation: fadeInModal 0.3s;
+        }
+
+        .modal-content {
+            background-color: var(--bg-card);
+            margin: 10% auto; /* Centrado vertical */
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 600px;
+            box-shadow: 0 10px 30px var(--shadow);
+            position: relative;
+            animation: slideIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            color: var(--text-primary);
+        }
+
+        .close-btn {
+            color: var(--text-secondary);
+            float: right;
+            font-size: 32px;
+            font-weight: bold;
+            transition: color 0.3s;
+        }
+
+        .close-btn:hover,
+        .close-btn:focus {
+            color: var(--accent);
+            text-decoration: none;
+            cursor: pointer;
+        }
+        
+        .modal-content h3 {
+            color: var(--accent);
+            border-bottom: 2px solid var(--accent-secondary);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+        }
+
+        .modal-details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr; /* Dos columnas para desktop */
+            gap: 20px;
+        }
+
+        .detail-section h5 {
+            color: var(--accent-secondary);
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .detail-section ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .detail-section li {
+            padding: 6px 0;
+            font-size: 0.95rem;
+        }
+
+        .detail-section li strong {
+            color: var(--text-primary);
+            font-weight: 600;
+            margin-right: 5px;
+        }
+
+        /* 8. ANIMACIONES */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInModal {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 var(--accent-secondary); }
+            50% { box-shadow: 0 0 0 8px rgba(129, 212, 250, 0); }
+            100% { box-shadow: 0 0 0 0 var(--accent-secondary); }
+        }
+
+        /* 9. RESPONSIVIDAD (Media Queries) */
+        @media (max-width: 768px) {
+            .employee-grid {
+                grid-template-columns: 1fr; /* Una columna en móvil */
+            }
+            .modal-content {
+                margin: 5% 10px;
+                max-width: 95%;
+            }
+            .modal-details-grid {
+                grid-template-columns: 1fr; /* Una columna en móvil */
+            }
+            header {
+                flex-direction: column;
+                gap: 15px;
+            }
+            .theme-switch {
+                order: -1; /* Mueve el interruptor arriba en móvil */
+            }
+        }
+    </style>
+</head>
+<body class="light-mode">
+
+    <div class="container">
+        <header>
+            <div class="logo-area">
+                <h1>Centro de Desarrollo Integral Guerreros</h1>
+                <p class="subtitle"><i class="fas fa-users-cog"></i> CAPI CO0678 - Directorio de Personal</p>
+            </div>
+            
+            <div id="theme-toggle" class="theme-switch">
+                <i class="fas fa-sun"></i>
+                <label class="switch">
+                    <input type="checkbox" id="mode-checkbox">
+                    <span class="slider round"></span>
+                </label>
+                <i class="fas fa-moon"></i>
+            </div>
+        </header>
+
+        <div class="search-container">
+            <i class="fas fa-search"></i>
+            <input type="text" id="search-input" placeholder="Buscar por nombre, cargo o correo...">
+        </div>
+
+        <div id="employee-list" class="employee-grid">
+            </div>
+    </div>
+
+    <div id="employee-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h3 id="modal-employee-name"></h3>
+            <div id="modal-details" class="modal-details-grid">
+                </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. DATA DE EMPLEADOS
+        const employeesData = [
+            // El mismo array de datos que proporcionaste, lo pongo simplificado aquí para no repetir el código extenso.
+            // Asegúrate de copiar el array COMPLETO de tu respuesta anterior.
+            {
+                NombreCompleto: "Alix Rosana Rodriguez Villamizar",
+                CorreoElectronico: "rodriguez.rosana0801@gmail.com",
+                Telefono: "3103495462",
+                FechaNacimiento: "8/01/1994",
+                FechaExpedicion: "11/01/2012",
+                EdadActual: "31.9",
+                TipoDocumento: "Cedula",
+                NumeroDocumento: "1090471405",
+                TipoRH: "A +",
+                PaisNacimiento: "Colombia",
+                DepartamentoNacimiento: "Norte de Santander",
+                CiudadNacimiento: "Cúcuta",
+                Direccion: "Calle 6#47a-70 Antonia Santos",
+                EstadoCivil: "Solter@",
+                Hijos: "0",
+                Cargo: "Director"
+            },
+            {
+                NombreCompleto: "Miguel angel bautista",
+                CorreoElectronico: "pastormiguelbautista@gmail.com",
+                Telefono: "3202106461",
+                FechaNacimiento: "1/06/1982",
+                FechaExpedicion: "28/01/2001",
+                EdadActual: "43.5",
+                TipoDocumento: "Cedula",
+                NumeroDocumento: "88261990",
+                TipoRH: "A +",
+                PaisNacimiento: "Colombia",
+                DepartamentoNacimiento: "Norte de santarder",
+                CiudadNacimiento: "Cucuta",
+                Direccion: "Transversal 17 N 9-43 barrio pueblo nuevo",
+                EstadoCivil: "Casad@",
+                Hijos: "0",
+                Cargo: "Pastorado"
+            },
+            {
+                NombreCompleto: "Leidy Patricia Contreras castellanos",
+                CorreoElectronico: "miguelyleidy27@gmail.com",
+                Telefono: "3223296898",
+                FechaNacimiento: "27/08/1989",
+                FechaExpedicion: "26/02/2008",
+                EdadActual: "36.3",
+                TipoDocumento: "Cedula",
+                NumeroDocumento: "1092344654",
+                TipoRH: "O +",
+                PaisNacimiento: "Colombia",
+                DepartamentoNacimiento: "Cúcuta",
+                CiudadNacimiento: "Cúcuta",
+                Direccion: "Transversal 17 9#43",
+                EstadoCivil: "Casad@",
+                Hijos: "0",
+                Cargo: "Pastorado"
+            },
+            {
+                NombreCompleto: "Yenniferth Gonzalez Parada",
+                CorreoElectronico: "yenniferth0209@gmail.com",
+                Telefono: "3228874841",
+                FechaNacimiento: "2/09/1983",
+                FechaExpedicion: "10/04/2002",
+                EdadActual: "42.3",
+                TipoDocumento: "Cedula",
+                NumeroDocumento: "60438442",
+                TipoRH: "O +",
+                PaisNacimiento: "Colombia",
+                DepartamentoNacimiento: "Norte de Santander",
+                CiudadNacimiento: "Tibu",
+                Direccion: "Mz 42 Lote 20- 1A Palmeras Baja",
+                EstadoCivil: "Separada",
+                Hijos: "3",
+                Cargo: "Especialista en Programas"
+            },
+            {
+                NombreCompleto: "Diana Carolina Ureña Mendoza",
+                CorreoElectronico: "diancarolinaurenamendoza@gmail.com",
+                Telefono: "3018878135",
+                FechaNacimiento: "27/03/1996",
+                FechaExpedicion: "9/04/2014",
+                EdadActual: "29.7",
+                TipoDocumento: "Cedula",
+                NumeroDocumento: "1093784510",
+                TipoRH: "A +",
+                PaisNacimiento: "Colombia",
+                DepartamentoNacimiento: "Norte de Santander",
+                CiudadNacimiento: "Cúcuta",
+                Direccion: "Mz AJ Lote 11 Nueva Ilusion",
+                EstadoCivil: "Solter@",
+                Hijos: "1",
+                Cargo: "Tutor@"
+            },
+            {
+                NombreCompleto: "Juliana villamizar ortiz",
+                CorreoElectronico: "julianavillamizarortiz@gmail.com",
+                Telefono: "3118045509",
+                FechaNacimiento: "7/11/1982",
+                FechaExpedicion: "29/03/2001",
+                EdadActual: "43.1",
+                TipoDocumento: "Cedula",
+                NumeroDocumento: "60443876",
+                TipoRH: "A +",
+                PaisNacimiento: "Colombia",
+                DepartamentoNacimiento: "Norte de santander",
+                CiudadNacimiento: "Patios",
+                Direccion: "MZ AHA lote 5 sector las iglesias . La fortaleza",
+                EstadoCivil: "Casad@",
+                Hijos: "2",
+                Cargo: "Tutor@"
+            },
+            {
+                NombreCompleto: "Yrany lisbeth martinez Sanchez",
+                CorreoElectronico: "yrany.lis.mar@gmail.com",
+                Telefono: "3219209247",
+                FechaNacimiento: "21/01/1985",
+                FechaExpedicion: "22/04/2022",
+                EdadActual: "40.9",
+                TipoDocumento: "PPT",
+                NumeroDocumento: "5654133",
+                TipoRH: "O +",
+                PaisNacimiento: "Venezuela",
+                DepartamentoNacimiento: "Carabobo",
+                CiudadNacimiento: "Valencia",
+                Direccion: "Mz AK Lote 17, La Fortaleza",
+                EstadoCivil: "Casad@",
+                Hijos: "1",
+                Cargo: "Tutor@"
+            },
+            {
+                NombreCompleto: "Zuleima Maria Ortiz Sanches",
+                CorreoElectronico: "zuleima_maria@gmail.com",
+                Telefono: "3224505896",
+                FechaNacimiento: "15/06/1983",
+                FechaExpedicion: "22/07/2001",
+                EdadActual: "42.5",
+                TipoDocumento: "Cedula",
+                NumeroDocumento: "88266954",
+                TipoRH: "A +",
+                PaisNacimiento: "Colombia",
+                DepartamentoNacimiento: "Norte de santander",
+                CiudadNacimiento: "Ocaña",
+                Direccion: "La fortaleza, sector el plan",
+                EstadoCivil: "Casad@",
+                Hijos: "3",
+                Cargo: "Economa"
+            },
+            {
+                NombreCompleto: "Helen Abelyn Sanchez Herrera",
+                CorreoElectronico: "helensanchez0317@gmail.com",
+                Telefono: "3011104563",
+                FechaNacimiento: "17/03/1991",
+                FechaExpedicion: "29/11/2022",
+                EdadActual: "42.5",
+                TipoDocumento: "PPT",
+                NumeroDocumento: "3088294",
+                TipoRH: "O +",
+                PaisNacimiento: "Venezuela",
+                DepartamentoNacimiento: "Carabobo",
+                CiudadNacimiento: "Valencia",
+                Direccion: "Mz AL Lote 21, La Fortaleza",
+                EstadoCivil: "Soltera",
+                Hijos: "1",
+                Cargo: "Tutor@"
+            }
+        ];
+
+        // 2. ELEMENTOS DEL DOM
+        const employeeList = document.getElementById('employee-list');
+        const searchInput = document.getElementById('search-input');
+        const themeToggle = document.getElementById('mode-checkbox');
+        const body = document.body;
+        const modal = document.getElementById('employee-modal');
+        const closeModalBtn = document.querySelector('.close-btn');
+        const modalDetails = document.getElementById('modal-details');
+        const modalName = document.getElementById('modal-employee-name');
+
+        // 3. FUNCIONES DE UTILIDAD
+        function getInitials(name) {
+            const parts = name.split(' ');
+            let initials = '';
+            // Intenta tomar la primera letra del primer nombre y primer apellido
+            if (parts.length >= 2) {
+                initials = parts[0][0] + parts[parts.length - 1][0];
+            } else if (parts.length === 1 && parts[0].length > 0) {
+                initials = parts[0][0];
+            }
+            return initials.toUpperCase();
+        }
+
+        function createDetailSection(icon, title, items) {
+            let listItems = '';
+            for (const key in items) {
+                listItems += `<li><strong>${key}:</strong> ${items[key]}</li>`;
+            }
+
+            return `
+                <div class="detail-section">
+                    <h5><i class="${icon}"></i> ${title}</h5>
+                    <ul>${listItems}</ul>
+                </div>
+            `;
+        }
+
+        // 4. FUNCIÓN PARA GENERAR TARJETA
+        function generateEmployeeCard(employee) {
+            const initials = getInitials(employee.NombreCompleto);
+            
+            const card = document.createElement('div');
+            card.className = 'employee-card';
+            card.innerHTML = `
+                <div class="avatar">${initials}</div>
+                <h4>${employee.NombreCompleto}</h4>
+                <span class="role-badge">${employee.Cargo}</span>
+                <div class="quick-info">
+                    <p><i class="fas fa-envelope"></i> ${employee.CorreoElectronico}</p>
+                    <p><i class="fas fa-phone-alt"></i> ${employee.Telefono}</p>
+                </div>
+                <button class="details-button">
+                    Ver Detalles <i class="fas fa-chevron-right"></i>
+                </button>
+            `;
+
+            // Abre el modal al hacer click en la tarjeta
+            card.addEventListener('click', () => {
+                showModal(employee);
+            });
+
+            // Evita que el botón cierre inmediatamente el modal (aunque el listener de la tarjeta lo maneja)
+            card.querySelector('.details-button').addEventListener('click', (e) => {
+                 e.stopPropagation(); 
+                 showModal(employee);
+            });
+
+            return card;
+        }
+
+        // 5. FUNCIÓN PARA MOSTRAR MODAL CON DETALLES
+        function showModal(employee) {
+            // Limpia y establece el nombre
+            modalName.textContent = employee.NombreCompleto;
+            modalDetails.innerHTML = '';
+
+            // 1. Sección de Contacto/Roles
+            const contactSection = createDetailSection('fas fa-briefcase', 'Rol y Contacto', {
+                'Cargo en el CDI': employee.Cargo,
+                'Correo Electrónico': employee.CorreoElectronico,
+                'Teléfono': employee.Telefono
+            });
+
+            // 2. Sección de Datos Personales
+            const personalSection = createDetailSection('fas fa-user', 'Datos Personales', {
+                'F. Nacimiento': employee.FechaNacimiento,
+                'Edad Actual': employee.EdadActual + ' años',
+                'Estado Civil': employee.EstadoCivil,
+                'Hijos': employee.Hijos
+            });
+
+            // 3. Sección de Identificación
+            const idSection = createDetailSection('fas fa-id-card', 'Identificación y Salud', {
+                'Tipo Documento': employee.TipoDocumento,
+                'Número': employee.NumeroDocumento,
+                'F. Expedición': employee.FechaExpedicion,
+                'Tipo RH (Sangre)': employee.TipoRH
+            });
+
+            // 4. Sección de Ubicación
+            const locationSection = createDetailSection('fas fa-map-marked-alt', 'Ubicación', {
+                'País': employee.PaisNacimiento,
+                'Departamento': employee.DepartamentoNacimiento,
+                'Ciudad': employee.CiudadNacimiento,
+                'Dirección': employee.Direccion
+            });
+            
+            modalDetails.innerHTML += contactSection + personalSection + idSection + locationSection;
+
+            modal.style.display = 'block';
+            body.style.overflow = 'hidden'; // Evitar scroll del fondo
+        }
+
+        // 6. FUNCIÓN PARA CERRAR MODAL
+        function closeModal() {
+            modal.style.display = 'none';
+            body.style.overflow = 'auto'; // Permitir scroll del fondo
+        }
+
+        // 7. LISTENERS DEL MODAL
+        closeModalBtn.onclick = closeModal;
+
+        // Cierra el modal si se hace clic fuera
+        window.onclick = function(event) {
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+
+        // 8. FUNCIÓN PARA RENDERIZAR EMPLEADOS (BUSCADOR)
+        function renderEmployees(data) {
+            employeeList.innerHTML = ''; 
+            if (data.length === 0) {
+                employeeList.innerHTML = '<p style="grid-column: 1 / -1; text-align: center; padding: 50px; color: var(--text-secondary);">No se encontraron resultados. Intenta con otro nombre, cargo o correo.</p>';
+            }
+            data.forEach(employee => {
+                employeeList.appendChild(generateEmployeeCard(employee));
+            });
+        }
+
+        // 9. FUNCIÓN DE BÚSQUEDA DINÁMICA
+        function filterEmployees() {
+            const searchTerm = searchInput.value.toLowerCase();
+
+            const filteredData = employeesData.filter(employee => {
+                // Busca en nombre, cargo y correo
+                return (
+                    employee.NombreCompleto.toLowerCase().includes(searchTerm) ||
+                    employee.Cargo.toLowerCase().includes(searchTerm) ||
+                    employee.CorreoElectronico.toLowerCase().includes(searchTerm)
+                );
+            });
+
+            renderEmployees(filteredData);
+        }
+
+        // 10. FUNCIÓN PARA CAMBIAR EL MODO (CLARO/OSCURO)
+        function toggleTheme() {
+            if (themeToggle.checked) {
+                body.classList.remove('light-mode');
+                body.classList.add('dark-mode');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                body.classList.remove('dark-mode');
+                body.classList.add('light-mode');
+                localStorage.setItem('theme', 'light');
+            }
+        }
+
+        // 11. INICIALIZACIÓN
+        document.addEventListener('DOMContentLoaded', () => {
+            // Cargar el tema guardado
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            if (savedTheme === 'dark') {
+                body.classList.add('dark-mode');
+                themeToggle.checked = true;
+            } else {
+                body.classList.add('light-mode');
+                themeToggle.checked = false;
+            }
+
+            // Renderizar la lista inicial
+            renderEmployees(employeesData);
+
+            // Configurar listeners
+            searchInput.addEventListener('input', filterEmployees);
+            themeToggle.addEventListener('change', toggleTheme);
+        });
+    </script>
+</body>
+
+</html>

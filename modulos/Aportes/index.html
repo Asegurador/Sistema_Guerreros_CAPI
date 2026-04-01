@@ -1,0 +1,4104 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Sistema Gestión - Guerreros CAPI</title>
+
+    <!-- Dependencias -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/date-fns/1.30.1/date_fns.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+
+    <!-- Paleta: Dashboard 2025 Pro -->
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-2: #6d28d9;
+            --muted: #6B7280;
+            --success: #10B981;
+            --danger: #EF4444;
+            --bg: #F9FAFB;
+            --text: #111827;
+            --white: #ffffff;
+            --warning: #c4c12d;
+            --border: rgba(17, 24, 39, 0.06);
+            --card-radius: 12px;
+            --input-radius: 10px;
+            --shadow: 0 8px 22px rgba(2, 6, 23, 0.08);
+            --transition: 200ms cubic-bezier(.2, .9, .3, 1);
+        }
+
+        /* Tema OSCURO */
+        .dark-mode {
+            --primary: #9b59b6;
+            /* Un morado que destaca */
+            --primary-2: #8e44ad;
+            --muted: #bdc3c7;
+            --success: #2ecc71;
+            --danger: #e74c3c;
+            --bg: #1e1e2d;
+            /* Fondo oscuro casi negro */
+            --card-bg: #2d313c;
+            /* Tarjetas un poco más claras */
+            --text: #ecf0f1;
+            /* Texto claro */
+            --white: #1e1e2d;
+            /* Reemplaza el blanco para ciertas cosas */
+            --border: rgba(236, 240, 241, 0.1);
+        }
+
+        /* Tema TÉTRICO (Hacker) */
+        .tetrico-mode {
+            --primary: #00ff00;
+            /* Verde neón */
+            --primary-2: #00cc00;
+            --muted: #66ff66;
+            --success: #00ff00;
+            --danger: #ff0000;
+            --bg: #000000;
+            /* Fondo totalmente negro */
+            --card-bg: #0a0a0a;
+            /* Tarjetas ultra oscuras */
+            --text: #00ff00;
+            /* Texto neón */
+            --white: #000000;
+            --border: rgba(0, 255, 0, 0.3);
+            /* Borde verde neón sutil */
+            font-family: 'Consolas', 'Courier New', monospace;
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        html,
+        body {
+            height: 100%
+        }
+
+        body {
+            margin: 0;
+            font-family: Inter, Segoe UI, Roboto, Arial;
+            background: var(--bg);
+            color: var(--text);
+            -webkit-font-smoothing: antialiased;
+            padding: 18px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .root {
+            width: 100%;
+            max-width: 1400px
+        }
+
+        /* Login */
+        /* Modificación del login-container (el ajuste de justify-content es clave) */
+        .login-container {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            /* Alinea los elementos al inicio (izquierda) */
+            /* Eliminamos el 'gap' que teníamos antes */
+
+            /* Mantener estilos de fondo */
+            background-image: linear-gradient(180deg, rgba(79, 70, 229, 0.07), rgba(17, 24, 39, 0.6)), url('img1.webp');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            padding: 24px;
+            z-index: 40;
+
+        }
+
+        /* Ajuste del login-box (mantenemos la transparencia y posición) */
+        .login-box {
+            width: 100%;
+            max-width: 420px;
+            background: rgba(255, 255, 255, 0);
+            padding: 28px;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            animation: loginIn .6s ease both;
+            margin-left: 5%;
+            /* Mantiene el margen a la izquierda */
+            z-index: 50;
+            /* Asegura que el formulario esté por encima de la barra */
+
+        }
+
+        @keyframes loginIn {
+            from {
+                opacity: 0;
+                transform: translateY(24px) scale(.995)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .login-box h2 {
+            color: var(--text);
+            margin-bottom: 10px
+        }
+
+        /* BARRA DE ICONOS PEQUEÑA Y RESPONSIVE */
+        .social-icon-bar {
+            position: absolute;
+            /* Posicionamiento flotante */
+            bottom: 20px;
+            /* Separación del borde inferior */
+            left: 50%;
+            transform: translateX(-50%);
+            /* Centra la barra horizontalmente */
+            display: flex;
+            gap: 15px;
+            /* Espacio entre los iconos */
+            background: rgba(17, 24, 39, 0.6);
+            /* Fondo sutil oscuro y transparente */
+            padding: 8px 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            z-index: 60;
+            /* Asegura que esté por encima de todo el fondo */
+        }
+
+        .social-icon-bar a {
+            color: var(--white);
+            /* Color del icono */
+            font-size: 1.4rem;
+            /* Tamaño de los iconos */
+            opacity: 0.8;
+            transition: opacity 0.3s ease, color 0.3s ease, transform 0.3s ease;
+        }
+
+        .social-icon-bar a:hover {
+            opacity: 1;
+            color: var(--primary);
+            /* Color primario al pasar el ratón */
+            transform: scale(1.1);
+            /* Ligero zoom */
+        }
+
+        /* Para pantallas muy pequeñas (Mobile) */
+        @media (max-width: 600px) {
+            .login-container {
+                justify-content: center;
+                /* Centra el login en móviles */
+                /* 🖼️ AJUSTE DE IMAGEN DE FONDO PARA MÓVIL (Muestra más contexto) */
+                background-position: top center;
+            }
+
+            .login-box {
+                margin-left: 0;
+                /* Quita el margen en móviles */
+            }
+
+            .social-icon-bar {
+                gap: 10px;
+                padding: 6px 15px;
+            }
+
+            .social-icon-bar a {
+                font-size: 1.2rem;
+            }
+        }
+
+        .form-group {
+            margin-bottom: 10px
+        }
+
+        label-lo {
+            display: block;
+            font-size: .9rem;
+            color: var(--white);
+            margin-bottom: 6px
+        }
+
+        label {
+            display: block;
+            font-size: .9rem;
+            color: var(--text);
+            margin-bottom: 6px
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: var(--input-radius);
+            border: 1px solid var(--border);
+            /* ⭐️ CAMBIO: Fondo semitransparente (Blanco con 70% de opacidad) */
+            background: rgba(255, 255, 255, 0.123);
+            /* Si prefieres un fondo más oscuro, usa: */
+            /* background: rgba(17, 24, 39, 0.7); */
+
+            transition: box-shadow var(--transition), border-color var(--transition);
+            font-size: .95rem
+        }
+
+        /* 💡 Sugerencia: Para asegurar una buena visibilidad al enfocar, puedes mantener el enfoque opaco: */
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            box-shadow: 0 6px 18px rgba(79, 70, 229, 0.08);
+            border-color: rgba(79, 70, 229, 0.4);
+            background: var(--white);
+            /* Vuelve a blanco sólido (opaco) al hacer clic */
+        }
+
+        .primary-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(90deg, var(--primary), var(--primary-2));
+            color: var(--white);
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            font-weight: 700;
+            box-shadow: 0 8px 22px rgba(79, 70, 229, 0.12);
+            transition: transform var(--transition)
+        }
+
+        .primary-button:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+            box-shadow: none
+        }
+
+        .secondary-button {
+            background: transparent;
+            border: 1px solid var(--border);
+            padding: 9px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            color: var(--muted)
+        }
+
+        /* App container */
+        .app-container {
+            display: none;
+            background: var(--white);
+            border-radius: var(--card-radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            margin-top: 20px
+        }
+
+        header.app-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 18px
+        }
+
+        header.app-header h1 {
+            font-size: 1.25rem
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 8px;
+            align-items: center
+        }
+
+        .tab-button {
+            background: transparent;
+            border-radius: 8px;
+            padding: 8px 12px;
+            border: 1px solid transparent;
+            color: var(--muted);
+            cursor: pointer;
+            transition: all var(--transition);
+            font-weight: 700
+        }
+
+        .tab-button.active {
+            background: linear-gradient(90deg, rgba(79, 70, 229, 0.1), rgba(79, 70, 229, 0.04));
+            color: var(--primary);
+            border-color: rgba(79, 70, 229, 0.12)
+        }
+
+        /* grids */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 18px
+        }
+
+        .metric-card {
+            background: linear-gradient(--white);
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            box-shadow: 0 6px 18px rgba(2, 6, 23, 0.04)
+        }
+
+        .metric-card h4 {
+            font-size: .8rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            margin-bottom: 6px
+        }
+
+        .metric-card p {
+            font-size: 1.4rem;
+            font-weight: 800
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px;
+            margin-bottom: 18px
+        }
+
+        .chart-card {
+            padding: 14px;
+            border-radius: 12px;
+            background: (--white);
+            box-shadow: 0 6px 18px rgba(2, 6, 23, 0.04);
+            border: 1px solid var(--border)
+        }
+
+        /* tables */
+        .table-container {
+            overflow: auto;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: (--white);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 700px
+        }
+
+        th,
+        td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(17, 24, 39, 0.04);
+            font-size: .95rem
+        }
+
+        thead th {
+            background: linear-gradient(90deg, rgba(79, 70, 229, 0.06), rgba(17, 24, 39, 0.02));
+            color: var(--muted);
+            font-weight: 700
+        }
+
+        .paid {
+            background: (--success);
+            color: var(--success);
+            font-weight: 700;
+            padding: 6px 8px;
+            border-radius: 8px;
+            display: inline-block
+        }
+
+        .month-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            margin: 6px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            background: (--white);
+        }
+
+        .month-item.paid {
+            background: (--white);
+            border-color: rgba(16, 185, 129, 0.16);
+            color: var(--success)
+        }
+
+        .month-item.pending-selected {
+            background: linear-gradient(--white);
+            border-color: rgba(79, 70, 229, 0.08)
+        }
+
+        .note-card {
+            padding: 14px;
+            border-radius: 10px;
+            background: (--white);
+            box-shadow: 0 6px 16px rgba(2, 6, 23, 0.03);
+            border-left: 6px solid #eee
+        }
+
+        .note-card.Positiva {
+            border-left-color: var(--success)
+        }
+
+        .note-card.Aviso {
+            border-left-color: var(--primary)
+        }
+
+        .note-card.Conducta {
+            border-left-color: #F59E0B
+        }
+
+        .note-card.Academica {
+            border-left-color: #06B6D4
+        }
+
+        .note-card.General {
+            border-left-color: var(--muted)
+        }
+
+        .note-card.Solucionada {
+            border-left-color: #7C3AED;
+            background: #FBF8FF
+        }
+
+        /* modal */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            align-items: center;
+            justify-content: center
+        }
+
+        .modal.active {
+            display: flex
+        }
+
+        .modal-content {
+            width: 100%;
+            max-width: 900px;
+            background: #fff;
+            padding: 18px;
+            border-radius: 12px;
+            box-shadow: var(--shadow)
+        }
+
+        /* toast */
+        .toast {
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            z-index: 9999;
+            padding: 12px 16px;
+            border-radius: 10px;
+            color: #fff;
+            font-weight: 700;
+            box-shadow: 0 10px 30px rgba(2, 6, 23, 0.12);
+            transform: translateY(12px);
+            opacity: 0;
+            transition: all 300ms ease;
+            pointer-events: none
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+            pointer-events: auto
+        }
+
+        .toast.info {
+            background: linear-gradient(90deg, #06B6D4, #0891B2)
+        }
+
+        .toast.success {
+            background: linear-gradient(90deg, #10B981, #059669)
+        }
+
+        .toast.error {
+            background: linear-gradient(90deg, #EF4444, #DC2626)
+        }
+
+        .icon-button {
+            border: none;
+            padding: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            background: linear-gradient(90deg, #dff6fa, #e2e1f3);
+            color: #fff;
+            box-shadow: 0 8px 18px rgba(79, 70, 229, 0.08)
+        }
+
+        @media(max-width:900px) {
+            body {
+                padding: 12px
+            }
+
+            .login-box {
+                padding: 18px
+            }
+
+            .chart-card,
+            .metric-card {
+                padding: 12px
+            }
+
+            table {
+                min-width: 650px
+            }
+        }
+
+        @media(max-width:600px) {
+            header.app-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px
+            }
+
+            .metrics-grid {
+                grid-template-columns: 1fr
+            }
+
+            .chart-card {
+                min-height: 220px
+            }
+
+            table {
+                min-width: 500px
+            }
+        }
+
+
+
+        /* --- ESTILOS PARA EL BOTÓN DE ELIMINAR (Uiverse.io) --- */
+        .button {
+            width: 35px;
+            height: 35;
+            border-radius: 35%;
+            /* Lo ponemos rojo inmediatamente en el estado normal */
+            background-color: rgb(255, 69, 69);
+            border: none;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+            transition-duration: .3s;
+            overflow: hidden;
+            position: relative;
+            /* Aseguramos que no interfiera con otros elementos */
+            flex-shrink: 0;
+        }
+
+        .svgIcon {
+            width: 15px;
+            /* Aumentamos un poco el tamaño del icono */
+            transition-duration: .3s;
+        }
+
+        .svgIcon path {
+            fill: white;
+        }
+
+        .button:hover {
+            width: 140px;
+            border-radius: 50px;
+            transition-duration: .3s;
+            background-color: rgb(200, 30, 30);
+            /* Un rojo un poco más oscuro al hacer hover */
+            align-items: center;
+        }
+
+        .button:hover .svgIcon {
+            width: 50px;
+            transition-duration: .3s;
+            transform: translateY(60%);
+        }
+
+        .button::before {
+            position: absolute;
+            top: -20px;
+            content: "Eliminar";
+            /* Cambiado a Español */
+            color: white;
+            transition-duration: .3s;
+            font-size: 2px;
+        }
+
+        .button:hover::before {
+            font-size: 13px;
+            opacity: 1;
+            transform: translateY(30px);
+            transition-duration: .3s;
+        }
+
+        /* ==================== BOTÓN IR ARRIBA ==================== */
+        .go-top {
+            position: fixed;
+            bottom: 15px;
+            right: 15px;
+            /* 🔥 Aparece al lado derecho cuando se muestra */
+            background: url('arriba.png') no-repeat center center;
+            background-size: contain;
+            background-color: transparent;
+            width: 63px;
+            height: 63px;
+            border-radius: 0;
+            cursor: pointer;
+            opacity: 0;
+            visibility: hidden;
+            transform: scale(0.8);
+            transition: all 0.4s ease;
+            z-index: 2000;
+        }
+
+        /* Cuando se activa al hacer scroll */
+        .go-top.active {
+            opacity: 1;
+            visibility: visible;
+            transform: scale(1);
+        }
+
+        /* Hover */
+        .go-top:hover {
+            transform: scale(1.15);
+            box-shadow: 0 8px 40px rgba(241, 101, 36, 1);
+        }
+
+        /* ===== RESPONSIVO MÓVIL ===== */
+        @media (max-width: 600px) {
+            .go-top {
+                width: 35px;
+                /* 🔥 10px más pequeño */
+                height: 35px;
+                bottom: 15px;
+                right: 15px;
+            }
+        }
+
+        /* === ESTILO PROFESIONAL DE BOTONES DE ACCIÓN === */
+        .action-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .btn-action {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            color: white;
+            min-width: 85px;
+            justify-content: center;
+        }
+
+        /* Colores diferenciados */
+        .btn-action.edit {
+            background: linear-gradient(90deg, #3B82F6, #2563EB);
+        }
+
+        .btn-action.view {
+            background: linear-gradient(90deg, #6B7280, #4B5563);
+        }
+
+        .btn-action.delete {
+            background: linear-gradient(90deg, #EF4444, #B91C1C);
+        }
+
+        .btn-action.link {
+            background: linear-gradient(90deg, #8B5CF6, #7C3AED);
+        }
+
+        /* Hover */
+        .btn-action:hover {
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Íconos */
+        .btn-action i {
+            font-size: 1rem;
+        }
+
+        /* Responsivo */
+        @media (max-width: 700px) {
+            .action-buttons {
+                flex-direction: column;
+                gap: 6px;
+            }
+
+            .btn-action {
+                width: 100%;
+                font-size: 0.9rem;
+            }
+        }
+
+        /* === Buscador dinámico de participante en Aportes === */
+        .participant-search {
+            position: relative;
+        }
+
+        .participant-search input {
+            width: 100%;
+        }
+
+        .participant-results {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: calc(100% + 4px);
+            background: #fff;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            max-height: 260px;
+            overflow-y: auto;
+            z-index: 80;
+        }
+
+        .participant-result-item {
+            padding: 8px 10px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            align-items: center;
+            transition: background var(--transition), transform var(--transition);
+        }
+
+        .participant-result-item strong {
+            color: var(--primary);
+        }
+
+        .participant-result-item:hover {
+            background: rgba(79, 70, 229, 0.06);
+            transform: translateX(1px);
+        }
+
+        .participant-result-empty {
+            padding: 8px 10px;
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+
+        /* móvil */
+        @media (max-width: 600px) {
+            .participant-results {
+                max-height: 220px;
+                font-size: 0.85rem;
+            }
+        }
+
+        /* --- ESTILOS MEJORADOS PARA EL BOTÓN DE CONFIGURACIÓN --- */
+
+        /* 1. Contenedor que permite posicionar el menú */
+        .tab-button.config-wrapper,
+        .config-wrapper {
+            position: relative;
+            /* Adaptamos el wrapper para que ocupe el espacio de un botón de tab, 
+       pero sin tener un fondo o borde para el hover ya que solo el INNER lo tendrá. */
+            display: flex;
+            align-items: center;
+            padding: 0;
+            /* Quitamos el padding del wrapper, lo pondremos en el INNER */
+            cursor: pointer;
+            background-color: transparent;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            border-radius: var(--input-radius);
+            /* O el radio que uses para botones */
+        }
+
+        /* 2. Estilo del botón interno (el elemento clicleable) */
+        .config-button-inner {
+            /* Hacemos que ocupe el espacio completo y se vea bien */
+            background: none;
+            border: none;
+            color: var(--muted);
+            padding: 10px 15px;
+            /* Damos el padding real aquí */
+            margin: 0;
+            font-size: inherit;
+            font-weight: inherit;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            border-radius: var(--input-radius);
+            transition: all 0.2s ease;
+        }
+
+        /* Efecto hover profesional */
+        .config-button-inner:hover {
+            color: var(--primary);
+            /* El color del texto cambia a tu color primario */
+            background-color: rgba(79, 70, 229, 0.08);
+            /* Un fondo muy sutil */
+        }
+
+        /* En el modo Tétrico, lo hacemos neón */
+        .tetrico-mode .config-button-inner {
+            color: var(--text);
+            /* Verde neón */
+        }
+
+        .tetrico-mode .config-button-inner:hover {
+            background-color: rgba(0, 255, 0, 0.15);
+        }
+
+        /* --- ESTILOS MEJORADOS PARA EL MENÚ DESPLEGABLE --- */
+
+        .settings-dropdown {
+            position: absolute;
+            top: calc(100% + 10px);
+            /* Separación: 10px debajo del botón */
+            right: 0;
+
+            background-color: var(--card-bg);
+            /* Usa el fondo de las tarjetas (blanco/oscuro) */
+            border: 1px solid var(--border);
+            border-radius: var(--card-radius);
+            /* Bordes redondeados profesionales */
+
+            /* Sombra profesional (más difusa y suave) */
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15), 0 0 5px rgba(0, 0, 0, 0.05);
+
+            padding: 5px 0;
+            /* Padding interno más compacto */
+            z-index: 1000;
+            min-width: 190px;
+
+            /* Animación de entrada sutil (inicialmente oculto y transformado) */
+            opacity: 0;
+            transform: translateY(-5px);
+            pointer-events: none;
+            /* Deshabilitado hasta que esté activo */
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .settings-dropdown.active {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+            /* Habilitado al mostrar */
+        }
+
+        /* Estilo para los botones internos del menú */
+        .settings-dropdown button {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 10px 15px;
+            /* Espaciado interno generoso */
+            text-align: left;
+            background: none;
+            border: none;
+            color: var(--text);
+            /* Color del texto principal */
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .settings-dropdown button:hover {
+            background-color: var(--bg);
+            /* Usa el color de fondo de la página para el hover */
+            color: var(--primary);
+            /* Resalta el texto con tu color primario */
+        }
+
+        /* Estado activo (el tema seleccionado actualmente) */
+        .settings-dropdown button.active-mode {
+            background-color: var(--primary);
+            color: var(--white);
+            font-weight: 600;
+        }
+
+        /* Estilo para el modo Tétrico (Hacker) */
+        .tetrico-mode .settings-dropdown {
+            box-shadow: 0 0 15px var(--success);
+            /* Sombra de neón verde */
+            border-color: var(--success);
+        }
+
+        .tetrico-mode .settings-dropdown button {
+            color: var(--text);
+        }
+
+        .tetrico-mode .settings-dropdown button:hover {
+            background-color: var(--primary-2);
+            /* Un color que contraste con el negro */
+        }
+
+        .tetrico-mode .settings-dropdown button.active-mode {
+            background-color: var(--success);
+            color: #000;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="root">
+        <!-- LOGIN -->
+        <div id="loginSection" class="login-container" aria-hidden="false">
+
+            <div class="login-box" role="dialog" aria-modal="true">
+                <h1>Ingresa</h1>
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label-lo for="username">Usuario</label>
+                            <input id="username" type="text" required />
+                    </div>
+                    <div class="form-group">
+                        <label-lo for="password">Contraseña</label>
+                            <input id="password" type="password" required />
+                    </div>
+                    <div style="display:flex;gap:8px;align-items:center;margin-top:10px">
+                        <button id="btnLogin" class="primary-button" type="submit">Iniciar Sesión</button>
+                        <button id="demoLogin" type="button" class="primary-button">Demo</button>
+                    </div>
+                    <p id="loginMessage" style="color:var(--danger);margin-top:12px;font-weight:700"></p>
+                </form>
+            </div>
+
+            <div class="social-icon-bar">
+                <a href="https://www.tiktok.com/@iglesia_lafortale?_r=1&_t=ZS-91hBCjtY7ue" target="_blank"
+                    title="TikTok">
+                    <i class="fab fa-tiktok"></i>
+                </a>
+                <a href="https://www.instagram.com/iglesialafortalezacucuta?igsh=MTh0bTdoajRpZnczYQ==" target="_blank"
+                    title="Instagram">
+                    <i class="fab fa-instagram"></i>
+                </a>
+                <a href="https://www.facebook.com/iglesialafortalezacruzada?locale=es_LA" target="_blank"
+                    title="Facebook">
+                    <i class="fab fa-facebook-f"></i>
+                </a>
+                <a href="https://icclafortalezacucuta.github.io/Iglesia_La_Fortaleza_Cruzada_Cristiana_C-ucuta/index.html"
+                    target="_blank" title="Página de la Iglesia">
+                    <i class="fas fa-church"></i>
+                </a>
+                <a href="https://evidencias640-arch.github.io/Guerreroscapi_CO0678_Creciendo_Con_Amor/popup.html"
+                    target="_blank" title="Página del Proyecto">
+                    <i class="fas fa-project-diagram"></i>
+                </a>
+            </div>
+
+        </div>
+
+        <!-- APLICACIÓN -->
+        <div id="appSection" class="app-container" aria-hidden="true">
+            <header class="app-header">
+                <h1 id="appTitle">Gestión de Participantes</h1>
+                <div class="tab-buttons" id="tabButtons">
+                    <!-- generated -->
+                </div>
+            </header>
+
+            <main id="mainContent">
+
+                <!-- DASHBOARD -->
+                <section id="dashboard" class="tab-content active" style="display:flex;flex-direction:column">
+                    <h2>Dashboard de Participantes y Finanzas 📊</h2>
+
+                    <div class="filter-row" style="
+                    display: flex; 
+                    gap: 15px; 
+                    margin-bottom: 25px; 
+                    align-items: center; 
+                    padding: 10px; 
+                    border-radius: var(--card-radius, 12px); 
+                    /* Opcional, si quieres un fondo sutil: background-color: var(--white, #ffffff); */
+                    /* Opcional: box-shadow: var(--shadow, 0 8px 22px rgba(2, 6, 23, 0.08)); */
+                ">
+
+                        <select id="filterMonth" class="form-control" style="
+                        max-width: 160px; 
+                        width: 100%;
+                        padding: 10px 12px;
+                        border-radius: var(--input-radius, 10px);
+                        border: 1px solid var(--border, rgba(17, 24, 39, 0.06));
+                        color: var(--text, #111827);
+                        background-color: var(--white, #ffffff);
+                        transition: var(--transition, 200ms cubic-bezier(.2, .9, .3, 1));
+                        font-size: 1rem; /* Asegura buena legibilidad */
+                        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+                    ">
+                            <option value="01">Enero</option>
+                            <option value="02">Febrero</option>
+                            <option value="03">Marzo</option>
+                            <option value="04">Abril</option>
+                            <option value="05">Mayo</option>
+                            <option value="06">Junio</option>
+                            <option value="07">Julio</option>
+                            <option value="08">Agosto</option>
+                            <option value="09">Septiembre</option>
+                            <option value="10">Octubre</option>
+                            <option value="11">Noviembre</option>
+                            <option value="12">Diciembre</option>
+                        </select>
+
+                        <select id="filterYear" class="form-control" style="
+                        max-width: 140px; 
+                        width: 100%;
+                        padding: 10px 12px;
+                        border-radius: var(--input-radius, 10px);
+                        border: 1px solid var(--border, rgba(17, 24, 39, 0.06));
+                        color: var(--text, #111827);
+                        background-color: var(--white, #ffffff);
+                        transition: var(--transition, 200ms cubic-bezier(.2, .9, .3, 1));
+                        font-size: 1rem;
+                        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+                    ">
+                        </select>
+
+                        <button id="applyDashboardFilter" class="btn btn-primary" style="
+                        padding: 10px 20px;
+                        background-color: var(--primary, #4F46E5);
+                        color: var(--white, #ffffff);
+                        border: none;
+                        border-radius: var(--input-radius, 10px);
+                        font-weight: 600;
+                        cursor: pointer;
+                        transition: var(--transition, 200ms cubic-bezier(.2, .9, .3, 1));
+                        box-shadow: 0 4px 6px rgba(var(--primary-2, 109, 40, 217), 0.1);
+                    " onclick="iniciarFiltro()">
+
+                            <span id="filterButtonText">Filtrar</span>
+
+                            <span id="filterSpinner" style="
+                            display: none; /* Oculto por defecto */
+                            width: 1rem;
+                            height: 1rem;
+                            border: 3px solid rgba(255, 255, 255, 0.3); /* Color claro del borde */
+                            border-top-color: var(--white, #ffffff); /* El color del arco que gira */
+                            border-radius: 50%;
+                            margin-left: 8px;
+                            animation: spin 0.8s linear infinite; /* Animación de giro */
+                        "></span>
+
+                            <span id="filterLoadingText" style="display: none; margin-left: 5px;">
+                                Cargando...
+                            </span>
+                        </button>
+                        <style>
+                            /* Estilo para la animación de giro del spinner */
+                            @keyframes spin {
+                                to {
+                                    transform: rotate(360deg);
+                                }
+                            }
+                        </style>
+                    </div>
+
+                    <!-- MÉTRICAS DEL DASHBOARD -->
+                    <div class="metrics-grid" id="dashboardMetrics">
+                        <div class="metric-card">
+                            <h4>Total Participantes</h4>
+                            <p id="metricTotalParticipants">0</p>
+                        </div>
+                        <div class="metric-card">
+                            <h4>Valor Ingresado (Mes Actual)</h4>
+                            <p id="metricMonthlyContribution">$0.00</p>
+                        </div>
+                        <div class="metric-card">
+                            <h4>Participantes Saldos OK</h4>
+                            <p id="metricParticipantsPaid">0</p>
+                        </div>
+                        <div class="metric-card">
+                            <h4>Participantes con Deuda</h4>
+                            <p id="metricParticipantsDebt">0</p>
+                        </div>
+                    </div>
+
+                    <!-- GRÁFICOS -->
+                    <div class="charts-grid">
+                        <div class="chart-card">
+                            <h3 style="margin-bottom:8px">Aportes por Tutora (Mes Actual)</h3>
+                            <canvas id="chartContributionsByTutor" height="220"></canvas>
+                        </div>
+                        <div class="chart-card">
+                            <h3 style="margin-bottom:8px">Distribución por Nacionalidad</h3>
+                            <canvas id="chartNationalityDistribution" height="220"></canvas>
+                        </div>
+                    </div>
+
+                    <h3 style="margin-top:16px">Tabla Resumen Mensual</h3>
+                    <div class="table-container" style="margin-top:10px">
+                        <table id="participantsTable" class="participants-table" aria-describedby="Tabla resumen">
+                            <thead>
+                                <tr id="participantTableHeaders"></tr>
+                            </thead>
+                            <tbody id="participantsTableBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- APORTES -->
+                <section id="paymentsSection" class="tab-content" style="display:none;flex-direction:column">
+                    <h2>Registro de Aportes/Pagos Compuestos 💰</h2>
+
+                    <form id="paymentForm" style="display:grid;gap:12px;margin-top:12px">
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+                            <div class="form-group">
+                                <label for="paymentParticipantSearch">Código o Nombre del Participante</label>
+
+                                <div class="participant-search" id="paymentParticipantSearchWrapper">
+                                    <input type="text" id="paymentParticipantSearch"
+                                        placeholder="Escribe código o nombre..." autocomplete="off" />
+                                    <div id="paymentParticipantResults" class="participant-results"></div>
+                                </div>
+
+                                <!-- input oculto que mantiene el código seleccionado para el JS actual -->
+                                <input type="hidden" id="paymentParticipantCode" />
+
+                                <p style="font-size:.9rem;margin-top:6px">
+                                    Participante Seleccionado: <strong id="selectedParticipantName">---</strong>
+                                </p>
+
+                            </div>
+                            <div class="form-group">
+                                <label for="amountPaid">Monto Entregado por Cliente (Ej: 3000)</label>
+                                <input type="number" id="amountPaid" step="0.01" min="0" required />
+                            </div>
+                        </div>
+
+                        <div class="debt-summary-box"
+                            style="background: linear-gradient(90deg, rgba(239,68,68,0.06), rgba(255,255,255,0.03)); padding:12px; border-radius:10px; border:1px solid rgba(239,68,68,0.08)">
+                            <p style="margin:0 0 6px 0">Deuda Total Pendiente (Meses Atrasados):</p>
+                            <p style="margin:0"><strong><span id="totalPendingDebtValue">$0.00</span></strong> (<span
+                                    id="pendingMonthsCount">0</span> meses)</p>
+                        </div>
+
+                        <div id="paymentSummary" style="display:grid;gap:6px;margin-top:6px">
+                            <h3 style="margin:6px 0">Resumen Financiero - <span id="summaryCode"></span></h3>
+                            <p>Costo Mensual: <strong id="monthlyCostValue">Cargando...</strong></p>
+                            <p>Saldo de Abono Anterior: <strong id="abonoBalanceValue">Cargando...</strong></p>
+                            <p>Total a Pagar por Meses Seleccionados: <strong id="totalCostValue"
+                                    class="status-debt">0.00</strong>
+                            </p>
+                            <p>Nuevo Saldo de Abono: <strong id="abonoSurplusValue" class="status-abono">0.00</strong>
+                            </p>
+                            <p style="margin-top:8px;color:var(--danger);font-size:.9rem">**El sistema usará primero el
+                                Saldo de Abono
+                                Anterior.**</p>
+                        </div>
+
+                        <label>Seleccionar Meses Pendientes (Bloqueado/Verde = Pagado):</label>
+                        <div id="monthsToPayList" style="display:flex;flex-wrap:wrap;gap:6px">
+                            <p>Seleccione un participante para cargar los meses.</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="paymentObservaciones">Observaciones (Opcional)</label>
+                            <textarea id="paymentObservaciones" rows="2"></textarea>
+                        </div>
+
+                        <div style="display:flex;gap:10px;justify-content:flex-end">
+                            <button type="submit" id="submitPaymentButton" class="primary-button" disabled>Registrar
+                                Aporte</button>
+                        </div>
+                    </form>
+
+                    <h3 style="margin-top:18px">Historial de Aportes Registrados</h3>
+                    <div style="display:flex;gap:10px;margin-bottom:12px;margin-top:8px">
+                        <input type="text" id="historyFilterText" placeholder="Código o Nombre (dinámico)..."
+                            style="flex:2;padding:9px;border-radius:10px;border:1px solid var(--border)">
+                        <select id="historyFilterMonth"
+                            style="flex:1;padding:9px;border-radius:10px;border:1px solid var(--border)">
+                            <option value="">Mes</option>
+                        </select>
+                        <select id="historyFilterYear"
+                            style="flex:1;padding:9px;border-radius:10px;border:1px solid var(--border)">
+                            <option value="">Año</option>
+                        </select>
+                        <select id="historyFilterTutora"
+                            style="flex:1;padding:9px;border-radius:10px;border:1px solid var(--border)">
+                            <option value="">Tutora</option>
+                            <option value="Juliana Villamizar Ortiz">Juliana Villamizar Ortiz</option>
+                            <option value="Diana Carolina Ureña Mendoza">Diana Carolina Ureña Mendoza</option>
+                            <option value="Helen Abelyn Sanchez Herrera">Helen Abelyn Sanchez Herrera</option>
+                            <option value="Yrany Lisbeth Martinez Sanchez">Yrany Lisbeth Martinez Sanchez</option>
+                        </select>
+                    </div>
+
+                    <div class="table-container" style="margin-top:8px">
+                        <table id="contributionHistoryTable">
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Código</th>
+                                    <th>Participante</th>
+                                    <th>Tutora</th>
+                                    <th>Monto Pagado</th>
+                                    <th>Meses Cubiertos</th>
+                                    <th>Abono Restante</th>
+                                    <th>Observaciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="contributionHistoryTableBody">
+                                <tr>
+                                    <td colspan="8">Cargando historial de aportes...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- PARTICIPANTES CRUD -->
+                <section id="participantCrudSection" class="tab-content" style="display:none;flex-direction:column">
+                    <h2>Administración de Participantes (CRUD) 🧑‍🎓</h2>
+                    <button id="btnAddParticipant" class="primary-button" style="margin:10px 0">➕ Agregar
+                        Participante</button>
+
+                    <!-- Modal Add -->
+                    <div id="addParticipantModal" class="modal" aria-hidden="true">
+                        <div class="modal-content">
+                            <span id="closeAddModal" style="float:right;cursor:pointer;font-size:20px">&times;</span>
+                            <h3>Registrar Nuevo Participante</h3>
+                            <form id="addParticipantFormModal" style="display:grid;gap:10px;margin-top:10px">
+                                <div class="form-group"><label>Código:</label><input type="text" id="modalAddCode"
+                                        required></div>
+                                <div class="form-group"><label>Nombre:</label><input type="text" id="modalAddName"
+                                        required></div>
+                                <div class="form-group"><label>Nacionalidad:</label><select id="modalAddNation"
+                                        required>
+                                        <option value="">Seleccione</option>
+                                        <option>Colombia</option>
+                                        <option>Venezuela</option>
+                                        <option>Perú</option>
+                                        <option>Brasil</option>
+                                        <option>Ecuador</option>
+                                        <option>Otro</option>
+                                    </select></div>
+                                <div class="form-group"><label>Tutora:</label><select id="modalAddTutor" required>
+                                        <option value="">Seleccione</option>
+                                        <option>Juliana Villamizar Ortiz</option>
+                                        <option>Diana Carolina Ureña Mendoza</option>
+                                        <option>Helen Abelyn Sanchez Herrera</option>
+                                        <option>Yrany Lisbeth Martinez Sanchez</option>
+                                    </select></div>
+                                <div class="form-group"><label>URL_ID (Acceso Padre):</label><input type="text"
+                                        id="modalAddUrlId">
+                                </div>
+                                <div class="form-group"><label>Costo Mensual:</label><input type="number"
+                                        id="modalAddCost" value="3000.00" required></div>
+                                <div class="form-group"><label for="modalAddMonth">Mes de Inscripción:</label><select
+                                        id="modalAddMonth" required></select></div>
+                                <p>📅 Fecha de Inscripción: <strong id="modalAddDate"></strong></p>
+                                <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px"><button
+                                        type="submit" class="primary-button">Guardar Participante</button></div>
+                                <p id="addParticipantMessageModal" style="margin-top:10px;font-weight:700"></p>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Modal Edit -->
+                    <div id="editParticipantModal" class="modal" aria-hidden="true">
+                        <div class="modal-content">
+                            <span id="closeEditParticipantModal"
+                                style="position:absolute;right:16px;top:12px;cursor:pointer;font-size:20px">&times;</span>
+                            <h3>✏️ Actualizar Información del Participante</h3>
+                            <form id="editParticipantForm"
+                                style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px">
+                                <div class="form-group"><label>Código:</label><input id="editCodigo" readonly></div>
+                                <div class="form-group"><label>Nombre:</label><input id="editNombre" required></div>
+                                <div class="form-group"><label>Nacionalidad:</label><select id="editNacionalidad"
+                                        required>
+                                        <option value="">Seleccione</option>
+                                        <option>Colombia</option>
+                                        <option>Venezuela</option>
+                                        <option>Perú</option>
+                                        <option>Brasil</option>
+                                        <option>Ecuador</option>
+                                        <option>Otro</option>
+                                    </select></div>
+                                <div class="form-group"><label>Tutora:</label><select id="editTutora" required>
+                                        <option value="">Seleccione</option>
+                                        <option>Juliana Villamizar Ortiz</option>
+                                        <option>Diana Carolina Ureña Mendoza</option>
+                                        <option>Helen Abelyn Sanchez Herrera</option>
+                                        <option>Yrany Lisbeth Martinez Sanchez</option>
+                                    </select></div>
+                                <div class="form-group"><label>Costo Mensual:</label><input id="editCostoMensual"
+                                        type="number" step="0.01" min="0" required></div>
+                                <div class="form-group"><label>Abono Acumulado:</label><input id="editAbono"
+                                        type="number" step="0.01" min="0" required></div>
+                                <div class="form-group"><label>URL ID:</label><input id="editUrl"></div>
+                                <div class="form-group"><label>Mes Inscripción:</label><select id="editMesInscripcion"
+                                        required></select></div>
+                                <div style="grid-column:1/-1;text-align:center;margin-top:10px"><button type="submit"
+                                        class="primary-button" id="btnSaveEdit">💾 Guardar Cambios</button></div>
+                                <p id="editParticipantMessage" style="font-weight:700;text-align:center;margin-top:6px">
+                                </p>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Overlay (para cerrar al hacer clic fuera) -->
+                    <div id="detailOverlay" class="overlay"></div>
+
+                    <!-- Detail modal -->
+                    <div id="detailModal" class="modal" aria-hidden="true">
+                        <div class="modal-content">
+                            <span id="closeDetailModal" class="close-btn">&times;</span>
+                            <h2 id="detailTitle" class="modal-title">Detalle del Participante</h2>
+
+                            <div id="detailParticipantInfo" class="detail-section"></div>
+                            <div id="detailFinancial" class="detail-section"></div>
+                            <div id="detailPayments" class="detail-section"></div>
+                            <div id="detailNotes" class="detail-section"></div>
+                        </div>
+                    </div>
+                    <style>
+                        /* Fondo semitransparente */
+                        .overlay {
+                            position: fixed;
+                            inset: 0;
+                            background: rgba(0, 0, 0, 0.45);
+                            opacity: 0;
+                            visibility: hidden;
+                            transition: all 0.3s ease;
+                            z-index: 998;
+                        }
+
+                        .overlay.show {
+                            opacity: 1;
+                            visibility: visible;
+                        }
+
+                        /* Modal principal */
+                        .modal {
+                            position: fixed;
+                            top: 50%;
+                            left: 50%;
+                            transform: translate(-50%, -50%) scale(0.95);
+                            background: #fff;
+                            width: 90%;
+                            max-width: 650px;
+                            border-radius: 14px;
+                            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+                            opacity: 0;
+                            visibility: hidden;
+                            transition: all 0.3s ease;
+                            z-index: 999;
+                        }
+
+                        .modal.active {
+                            opacity: 1;
+                            visibility: visible;
+                            transform: translate(-50%, -50%) scale(1);
+                        }
+
+                        .modal-content {
+                            padding: 20px 24px;
+                            max-height: 80vh;
+                            overflow-y: auto;
+                            position: relative;
+                        }
+
+                        .close-btn {
+                            position: absolute;
+                            right: 16px;
+                            top: 12px;
+                            cursor: pointer;
+                            font-size: 26px;
+                            color: #444;
+                            transition: color 0.2s ease;
+                        }
+
+                        .close-btn:hover {
+                            color: #e11d48;
+                        }
+
+                        .modal-title {
+                            text-align: center;
+                            font-size: 20px;
+                            color: #1f2937;
+                            margin-bottom: 12px;
+                        }
+
+                        .detail-section {
+                            margin-top: 14px;
+                        }
+
+                        /* Tarjetas de detalle */
+                        .detail-card {
+                            background: #f9fafb;
+                            border-radius: 10px;
+                            padding: 14px;
+                            margin-bottom: 14px;
+                            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+                        }
+
+                        /* Meses */
+                        .months-grid {
+                            display: flex;
+                            flex-wrap: wrap;
+                            gap: 6px;
+                            margin-top: 10px;
+                        }
+
+                        .month-box {
+                            font-size: 13px;
+                            padding: 6px 10px;
+                            border-radius: 6px;
+                            border: 1px solid #ddd;
+                            display: inline-flex;
+                            align-items: center;
+                            justify-content: center;
+                            transition: transform 0.2s ease;
+                        }
+
+                        .month-box:hover {
+                            transform: scale(1.05);
+                        }
+
+                        /* Pagos */
+                        .payment-item {
+                            display: flex;
+                            justify-content: space-between;
+                            padding: 6px 0;
+                            border-bottom: 1px solid #eee;
+                            font-size: 14px;
+                        }
+
+                        /* Notas */
+                        .note-item {
+                            padding: 8px 10px;
+                            border-radius: 6px;
+                            margin-bottom: 6px;
+                            font-size: 14px;
+                        }
+
+                        /* Responsivo */
+                        @media (max-width: 600px) {
+                            .modal-content {
+                                padding: 16px;
+                            }
+
+                            .modal {
+                                width: 95%;
+                                max-height: 90vh;
+                            }
+                        }
+                    </style>
+
+                    <h3 style="margin-top:12px">Listado y Acciones de Participantes</h3>
+                    <div style="margin-top:8px; margin-bottom:12px;">
+                        <input type="text" id="crudParticipantsSearch" placeholder="Buscar por código o nombre..."
+                            style="width:100%; padding:10px; border-radius:8px; border:1px solid var(--border);">
+                    </div>
+                    <div class="table-container" style="margin-top:10px">
+                        <table id="crudParticipantsTable" class="participants-table">
+                            <thead>
+                                <tr id="crudParticipantTableHeaders"></tr>
+                            </thead>
+                            <tbody id="crudParticipantsTableBody">
+                                <tr>
+                                    <td colspan="100">Cargando participantes...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h3 style="margin-top:18px">Actualizar Estado Mensual (Admin)</h3>
+                    <form id="adminUpdateForm"
+                        style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px">
+                        <div class="form-group"><label for="adminCode">Código:</label><select id="adminCode">
+                                <option value="">-- Seleccionar Código --</option>
+                            </select></div>
+                        <div class="form-group"><label for="adminYearMonth">Mes (YYYYMM):</label><input
+                                id="adminYearMonth" placeholder="Ej: 202310"></div>
+                        <div class="form-group"><label for="adminValue">Ponga X para Pago / Vacio no Pago:</label><input
+                                id="adminValue" placeholder="X o dejar vacío"></div>
+                        <div style="display:flex;align-items:end;justify-content:flex-end"><button type="submit"
+                                class="primary-button">Actualizar Mes</button></div>
+                    </form>
+                    <p id="adminUpdateMessage" style="margin-top:12px;font-weight:700"></p>
+                </section>
+
+                <!-- NOTAS -->
+                <section id="notesSection" class="tab-content" style="display:none;flex-direction:column">
+                    <h2>Registro de Notas/Observaciones 📝</h2>
+                    <form id="noteForm" style="display:grid;gap:10px;margin-top:12px">
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+                            <div class="form-group"><label for="noteParticipantCode">Código o Nombre</label><select
+                                    id="noteParticipantCode">
+                                    <option value="">-- Seleccionar Participante --</option>
+                                </select></div>
+                            <div class="form-group"><label for="noteFecha">Fecha</label><input type="date"
+                                    id="noteFecha" required>
+                            </div>
+                            <div class="form-group"><label for="noteTipo">Tipo de Nota</label><select id="noteTipo">
+                                    <option value="Positiva">Positiva</option>
+                                    <option value="Atencion">Atencion</option>
+                                    <option value="Aviso">Aviso</option>
+                                    <option value="Conducta">Conducta</option>
+                                    <option value="Academica">Académica</option>
+                                    <option value="Inconsistencia Aportes">Inconsistencia de Aportes</option>
+                                    <option value="Asistencia">Asistencia</option>
+                                </select></div>
+                        </div>
+                        <div class="form-group"><label for="noteDescripcion">Descripción</label><textarea
+                                id="noteDescripcion" rows="4" required></textarea></div>
+                        <div style="display:flex;justify-content:flex-end"><button type="submit" id="submitNoteButton"
+                                class="primary-button">Registrar Nota</button></div>
+                    </form>
+
+                    <h3 style="margin-top:18px">Notas Registradas (Acciones)</h3>
+                    <input id="noteFilterCode" placeholder="Filtrar por Código o Nombre (dinámico)..."
+                        style="margin-bottom:10px;padding:9px;border-radius:10px;border:1px solid var(--border)">
+                    <div id="notesListContainer" class="notes-list-container" style="margin-top:10px">
+                        <p>Cargue notas de un participante o todas las notas si es administrador/tutora.</p>
+                    </div>
+                </section>
+            </main>
+
+            <div class="user-actions flex items-center" style="position: relative;">
+
+                <div class="settings-dropdown" id="theme-settings">
+                    <button onclick="setTheme('light')" id="light-btn">
+                        <i class="fas fa-sun"></i> Claro
+                    </button>
+                    <button onclick="setTheme('dark')" id="dark-btn">
+                        <i class="fas fa-moon"></i> Oscuro
+                    </button>
+                    <button onclick="setTheme('tetrico')" id="tetrico-btn">
+                        <i class="fas fa-terminal"></i> Tétrico
+                    </button>
+                </div>
+
+            </div>
+
+            <section id="medicinaSection" class="tab-content"
+                style="display:none;flex-direction:column; padding: 20px;">
+                <h2 style="color: var(--primary-2); margin-bottom: 20px;">Aportes Medicina</h2>
+
+                <div class="filter-controls"
+                    style="display:flex; flex-wrap: wrap; gap: 20px; align-items: center; margin-bottom: 30px; padding: 15px; border: 1px solid var(--border); border-radius: 8px; background: #f0f0f0;">
+                    <label style="font-weight:700; color:var(--primary);">Filtrar Obligaciones de:</label>
+
+                    <div style="display: flex; flex-direction: column; gap: 5px;">
+                        <label for="filterMedMonth" style="font-size: 0.9rem;">Mes:</label>
+                        <select id="filterMedMonth" onchange="loadMedicinaData()"
+                            style="padding: 8px; border: 1px solid var(--border); border-radius: 4px;"></select>
+                    </div>
+
+                    <div style="display: flex; flex-direction: column; gap: 5px;">
+                        <label for="filterMedYear" style="font-size: 0.9rem;">Año:</label>
+                        <select id="filterMedYear" onchange="loadMedicinaData()"
+                            style="padding: 8px; border: 1px solid var(--border); border-radius: 4px;"></select>
+                    </div>
+                </div>
+
+                <div class="summary-cards-container"
+                    style="display:flex; flex-wrap: wrap; gap:20px; margin-bottom: 30px;">
+
+                    <div class="card"
+                        style="flex:1 1 200px; padding: 15px; border-radius: 8px; background: #fef2f2; border: 1px solid #fecaca;">
+                        <h3 style="color: #b91c1c; margin-bottom: 5px; font-size: 0.9rem;">Monto Total Obligaciones</h3>
+                        <p id="medicinaTotalObligacion" style="font-size:1.6rem; font-weight:800; color: #b91c1c;">$ 0
+                        </p>
+                    </div>
+
+                    <div class="card"
+                        style="flex:1 1 200px; padding: 15px; border-radius: 8px; background: #dcfce7; border: 1px solid #bbf7d0;">
+                        <h3 style="color: #15803d; margin-bottom: 5px; font-size: 0.9rem;">Monto Pagado</h3>
+                        <p id="medicinaTotalPagado" style="font-size:1.6rem; font-weight:800; color: #15803d;">$ 0</p>
+                    </div>
+
+                    <div class="card"
+                        style="flex:1 1 200px; padding: 15px; border-radius: 8px; background: #e0f2fe; border: 1px solid #bae6fd;">
+                        <h3 style="color: #0369a1; margin-bottom: 5px; font-size: 0.9rem;">Monto Pendiente</h3>
+                        <p id="medicinaTotalPendiente" style="font-size:1.6rem; font-weight:800; color: #0369a1;">$ 0
+                        </p>
+                    </div>
+                </div>
+
+                <div class="detail-section"
+                    style="background:var(--bg); padding:20px; border-radius:12px; margin-bottom:30px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);">
+                    <h3
+                        style="margin-bottom:15px; color:var(--primary); border-bottom: 1px solid var(--border); padding-bottom: 10px;">
+                        1. Registrar Aportes Médicina (Copiar/Pegar)</h3>
+                    <form id="registerMedicinaAporteForm" style="display:grid;gap:15px;margin-top:10px">
+
+                        <div class="form-group" style="display:flex; flex-wrap: wrap; gap:15px; align-items:center;">
+                            <label for="medicinaRegistroDate" style="flex-shrink:0; font-weight:700;">Fecha de Registro
+                                (Obligación):</label>
+                            <input type="date" id="medicinaRegistroDate" required
+                                style="padding: 8px; border: 1px solid var(--border); border-radius: 4px; max-width:250px;">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="medicinaAportesData"
+                                style="font-weight:700; display:block; margin-bottom: 8px;">Copiar y Pegar Datos
+                                (Formato: CODIGO, PARTICIPANTE, $ APORTE):</label>
+                            <textarea id="medicinaAportesData" rows="6"
+                                placeholder="Ejemplo:&#10;CO067800268   Raines Isaac Lara Martinez   $ 25.000&#10;CO067800076   Yeily Mabelis De La Rosa Lopez   $ 12.000"
+                                required
+                                style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 4px; resize: vertical;"></textarea>
+                            <p style="font-size:0.8rem; color:var(--muted); margin-top:5px;">💡 Pegue la información
+                                directamente desde su Excel. El sistema lo detectará automáticamente.</p>
+                        </div>
+                        <button type="submit" class="primary-button" id="submitMedicinaAporteButton"
+                            style="padding: 10px; font-size: 1rem;">
+                            <i class="fas fa-save"></i> Registrar Obligaciones
+                        </button>
+                    </form>
+                </div>
+
+                <h3
+                    style="margin-top:20px; color:var(--primary-2); padding-bottom: 5px; border-bottom: 1px solid var(--border);">
+                    2. Participantes Pendientes de Pago <span style="color:var(--danger)">🔴</span></h3>
+
+                <div class="table-container" style="margin-top:15px; margin-bottom: 30px; overflow-x: auto;">
+                    <table id="medicinaPendingTable" aria-describedby="Tabla de Aportes Medicina Pendientes"
+                        style="width: 100%; min-width: 600px;">
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Participante</th>
+                                <th>Aporte Económico</th>
+                                <th>Fecha Obligación</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="medicinaPendingTableBody">
+                            <tr>
+                                <td colspan="5" style="text-align: center;">Cargando pendientes...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3
+                    style="margin-top:20px; color:var(--primary-2); padding-bottom: 5px; border-bottom: 1px solid var(--border);">
+                    3. Historial Completo de Aportes Medicina (Pagados y Pendientes)</h3>
+                <div class="table-container" style="margin-top:15px; margin-bottom: 20px; overflow-x: auto;">
+                    <table id="medicinaHistoryTable" aria-describedby="Historial Completo de Aportes Medicina"
+                        style="width: 100%; min-width: 800px;">
+                        <thead>
+                            <tr>
+                                <th>Estado</th>
+                                <th>Código</th>
+                                <th>Participante</th>
+                                <th>Aporte Económico</th>
+                                <th>Fecha Obligación</th>
+                                <th>Abono Total</th>
+                                <th>Fecha Pago</th>
+                                <th>Responsable Registro</th>
+                            </tr>
+                        </thead>
+                        <tbody id="medicinaHistoryTableBody">
+                            <tr>
+                                <td colspan="8" style="text-align: center;">Cargando historial...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </div>
+    <div id="tabButtons">
+    </div>
+
+    <!-- BOTÓN PARA IR ARRIBA -->
+    <div class="go-top" onclick="scrollToTop()"></div>
+
+    <!-- Toast -->
+    <div id="globalToast" class="toast info" style="display:none"></div>
+
+    <!-- SCRIPT -->
+    <script>
+        // ---------------------------
+        // Config
+        // ---------------------------
+        const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzTbndAlOOlEx17kTLQPVEAsutMFQo5HoL5mAEsT59SUDlmmLyez6KECK8Lf5Md-8rn/exec';
+
+        // Estado global
+        let userRole = null;
+        let userResponsible = 'Sistema';
+        let userFilterValue = null;
+        let userFilterType = null;
+        let allParticipants = [];
+        let allParticipantsHeaders = [];
+        let allParticipantsMap = {};
+        let financialSummary = {};
+        let dashboardCharts = {};
+
+        // DOM refs
+        const loginSection = document.getElementById('loginSection');
+        const appSection = document.getElementById('appSection');
+        const loginForm = document.getElementById('loginForm');
+        const btnLogin = document.getElementById('btnLogin');
+        const demoLogin = document.getElementById('demoLogin');
+        const toastEl = document.getElementById('globalToast');
+
+        // Payment / Note DOM
+        const paymentForm = document.getElementById('paymentForm');
+        const paymentParticipantCodeInput = document.getElementById('paymentParticipantCode');
+        const paymentParticipantSearchInput = document.getElementById('paymentParticipantSearch');
+        const paymentParticipantResults = document.getElementById('paymentParticipantResults');
+        let paymentSearchTimeout = null;
+
+        const amountPaidInput = document.getElementById('amountPaid');
+        const monthsToPayList = document.getElementById('monthsToPayList');
+
+        const totalCostValueEl = document.getElementById('totalCostValue');
+        const abonoBalanceValueEl = document.getElementById('abonoBalanceValue');
+        const abonoSurplusValueEl = document.getElementById('abonoSurplusValue');
+        const monthlyCostValueEl = document.getElementById('monthlyCostValue');
+        const submitPaymentButton = document.getElementById('submitPaymentButton');
+        const selectedParticipantNameEl = document.getElementById('selectedParticipantName');
+        const totalPendingDebtValueEl = document.getElementById('totalPendingDebtValue');
+        const pendingMonthsCountEl = document.getElementById('pendingMonthsCount');
+
+        const noteForm = document.getElementById('noteForm');
+        const submitNoteButton = document.getElementById('submitNoteButton');
+
+        // Chart contexts
+        const chartContributionsByTutorCtx = document.getElementById('chartContributionsByTutor');
+        const chartNationalityDistributionCtx = document.getElementById('chartNationalityDistribution');
+
+        // CRUD DOM
+        const crudParticipantTableHeaders = document.getElementById('crudParticipantTableHeaders');
+        const crudParticipantsTableBody = document.getElementById('crudParticipantsTableBody');
+
+        // NOTES DOM
+        const notesListContainer = document.getElementById('notesListContainer');
+
+        function initDashboard() {
+            loadDashboardYears(); // Cargar años en el select
+
+            const now = new Date();
+            const defaultMonth = String(now.getMonth() + 1).padStart(2, '0');
+            const defaultYear = String(now.getFullYear());
+
+            // Seleccionar valores por defecto
+            document.getElementById('filterMonth').value = defaultMonth;
+            document.getElementById('filterYear').value = defaultYear;
+
+            // Cargar dashboard inicial
+            loadDashboardData(defaultMonth, defaultYear);
+        }
+
+        document.getElementById('applyDashboardFilter').addEventListener('click', () => {
+            const month = document.getElementById('filterMonth').value;
+            const year = document.getElementById('filterYear').value;
+
+            loadDashboardData(month, year);
+        });
+
+
+        function loadDashboardYears() {
+            const yearSelect = document.getElementById('filterYear');
+            const currentYear = new Date().getFullYear();
+
+            yearSelect.innerHTML = "";
+
+            // llena desde 2023 hasta el año actual
+            for (let y = 2025; y <= currentYear; y++) {
+                const option = document.createElement("option");
+                option.value = y;
+                option.textContent = y;
+                yearSelect.appendChild(option);
+            }
+        }
+
+        // Ejecutar al abrir la página
+        document.addEventListener('DOMContentLoaded', initDashboard);
+
+        function reloadDashboardWithCurrentFilters() {
+            const month = document.getElementById('filterMonth').value;
+            const year = document.getElementById('filterYear').value;
+            loadDashboardData(month, year);
+        }
+
+
+        // --------------------------------
+        // Toast helper
+        // --------------------------------
+        function showToast(message, type = 'info', timeout = 3000) {
+            toastEl.textContent = message;
+            toastEl.className = 'toast ' + (type === 'error' ? 'error' : type === 'success' ? 'success' : 'info');
+            toastEl.style.display = 'block';
+            setTimeout(() => toastEl.classList.add('show'), 50);
+            if (timeout) {
+                setTimeout(() => { toastEl.classList.remove('show'); setTimeout(() => toastEl.style.display = 'none', 300) }, timeout);
+            }
+        }
+
+        // --------------------------------
+        // Generic fetch helper (GET/POST)
+        // --------------------------------
+        async function fetchData(action, data = {}, method = 'GET') {
+            let url = `${WEB_APP_URL}?action=${encodeURIComponent(action)}`;
+            const params = new URLSearchParams(data);
+            const options = { method: method, redirect: 'follow' };
+            if (method === 'GET') {
+                url += '&' + params.toString();
+            } else {
+                options.headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
+                options.body = params.toString();
+            }
+
+            try {
+                const resp = await fetch(url, options);
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const json = await resp.json();
+
+                // after create/update/delete actions, re-enable buttons if needed (safety)
+                const reenableButtons = ['registerComplexPayment', 'registerNote', 'addParticipant', 'updateParticipant', 'deleteParticipant', 'deleteNote', 'updateNoteSolution', 'updateParticipantMonth'];
+                if (reenableButtons.includes(action)) {
+                    // attempt to re-enable (some buttons store state)
+                    const payBtn = document.getElementById('submitPaymentButton');
+                    const noteBtn = document.getElementById('submitNoteButton');
+                    if (payBtn && payBtn.dataset.processing === 'true') { payBtn.disabled = false; payBtn.dataset.processing = 'false'; payBtn.innerHTML = payBtn.dataset.origText || 'Registrar Aporte' }
+                    if (noteBtn && noteBtn.dataset.processing === 'true') { noteBtn.disabled = false; noteBtn.dataset.processing = 'false'; noteBtn.innerHTML = noteBtn.dataset.origText || 'Registrar Nota' }
+                }
+
+                if (json.status === 'error') showToast(json.message || 'Error servidor', 'error', 4000);
+                return json;
+            } catch (err) {
+                showToast('Error de conexión: ' + err.message, 'error', 4000);
+                console.error('fetchData error', err);
+                return { status: 'error', message: err.message };
+            }
+        }
+
+        // --------------------------------
+        // Auth (demo + real)
+        // --------------------------------
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim();
+            if (!username || !password) { document.getElementById('loginMessage').textContent = 'Ingrese credenciales'; return; }
+            btnLogin.disabled = true; const orig = btnLogin.innerHTML; btnLogin.innerHTML = '⏳ Iniciando...';
+
+            // Prefer POST authenticateUser (your doPost handles it)
+            const res = await fetchData('authenticateUser', { username, password }, 'POST');
+            btnLogin.disabled = false; btnLogin.innerHTML = orig;
+            if (res.status === 'success') {
+                userRole = res.role || 'ADMIN';
+                userResponsible = res.responsible || 'Sistema';
+                userFilterValue = res.filterValue || null;
+                userFilterType = res.filterType || null;
+                loginSection.style.display = 'none';
+                loginSection.setAttribute('aria-hidden', 'true');
+                appSection.style.display = 'block';
+                appSection.setAttribute('aria-hidden', 'false');
+                setupApp(userRole);
+                await genericosPostLogin();
+            } else {
+                document.getElementById('loginMessage').textContent = res.message || 'Credenciales inválidas';
+            }
+        });
+
+        demoLogin.addEventListener('click', () => { document.getElementById('username').value = 'ICC2025'; document.getElementById('password').value = 'ICC2025'; });
+
+        async function genericosPostLogin() {
+            generarOpcionesMeses(); document.getElementById('modalAddDate').textContent = new Date().toLocaleDateString('es-CO');
+            await loadParticipantsAndRender();
+            await reloadDashboardWithCurrentFilters();
+
+            // pasar filtro al historial y a notas si el usuario es una TUTORA
+            if (userFilterType === 'TUTORA' || userFilterType === 'TUTORA') {
+                // enviar como { tutora: userFilterValue } al backend
+                await loadContributionHistory({ tutora: userFilterValue });
+                await loadNotes(userFilterValue); // tu loadNotes acepta ahora un param (ver abajo)
+            } else {
+                await loadContributionHistory({});
+                await loadNotes('');
+            }
+
+        }
+
+        // =========================================================
+        // --- FUNCIONES PARA LA GESTIÓN DE TEMAS (COLORES BACANOS) ---
+        // =========================================================
+
+        // Alterna la visibilidad del menú de configuración
+        function toggleSettingsMenu(event) {
+            if (event) event.stopPropagation();
+            const settingsMenu = document.getElementById('theme-settings-menu');
+            // Si el menú existe, lo mostramos/ocultamos
+            if (settingsMenu) {
+                settingsMenu.classList.toggle('active');
+                updateActiveButton();
+            }
+        }
+
+        // Cierra el menú si se hace clic en cualquier otro lado del documento
+        document.addEventListener('click', function (event) {
+            const settingsMenu = document.getElementById('theme-settings-menu');
+            // Verifica que el clic NO fue dentro del menú ni en el botón que lo activa
+            if (settingsMenu && settingsMenu.classList.contains('active')) {
+                if (!settingsMenu.contains(event.target) && !event.target.closest('.config-wrapper')) {
+                    settingsMenu.classList.remove('active');
+                }
+            }
+        });
+
+        // Aplica el tema CSS y lo guarda en LocalStorage
+        function setTheme(themeName) {
+            const body = document.body;
+            body.classList.remove('light-mode', 'dark-mode', 'tetrico-mode');
+
+            if (themeName === 'dark') {
+                body.classList.add('dark-mode');
+            } else if (themeName === 'tetrico') {
+                body.classList.add('tetrico-mode');
+            }
+
+            localStorage.setItem('theme', themeName);
+            updateActiveButton();
+        }
+
+        // Marca el botón activo en el menú de temas
+        function updateActiveButton() {
+            const currentTheme = localStorage.getItem('theme') || 'light';
+            const menu = document.getElementById('theme-settings-menu');
+
+            // Desactivar todos
+            if (menu) {
+                menu.querySelectorAll('button').forEach(btn => {
+                    btn.classList.remove('active-mode');
+                });
+
+                // Activar el actual
+                const activeBtn = menu.querySelector(`[data-theme="${currentTheme}"]`);
+                if (activeBtn) {
+                    activeBtn.classList.add('active-mode');
+                }
+            }
+        }
+
+        // Carga el tema al cargar la página
+        function loadTheme() {
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme) {
+                setTheme(savedTheme);
+            } else {
+                setTheme('light');
+            }
+        }
+
+        // =========================================================
+        // --- FUNCIÓN setupApp
+        // =========================================================
+
+        function setupApp(role) {
+            // 1. Definición de Pestañas
+            const tabs = [
+                { id: 'dashboard', name: 'Dashboard', active: true },
+                { id: 'paymentsSection', name: 'Aportes' },
+                { id: 'notesSection', name: 'Notas' }
+            ];
+
+            if (role === 'ADMIN' || role === 'TUTORA') {
+
+                tabs.push({ id: 'participantCrudSection', name: 'Participantes' });
+
+                tabs.push({ id: 'medicinaSection', name: 'Medicina' });
+            }
+
+            const container = document.getElementById('tabButtons');
+            container.innerHTML = '';
+
+            // 2. Renderiza los botones de PESTAÑAS
+            tabs.forEach(t => {
+                const btn = document.createElement('button');
+                btn.className = 'tab-button' + (t.active ? ' active' : '');
+                btn.textContent = t.name;
+                btn.onclick = () => showTab(t.id);
+                container.appendChild(btn);
+            });
+
+            // 3. AÑADE EL BOTÓN DE CONFIGURACIÓN Y EL MENÚ DENTRO DE UN WRAPPER
+
+            const configWrapper = document.createElement('div');
+            configWrapper.className = 'tab-button config-wrapper'; // Aplica estilos de botón y position: relative
+
+            const configBtn = document.createElement('button');
+            configBtn.className = 'config-button-inner';
+            configBtn.innerHTML = '<i class="fas fa-cog"></i> Configuración';
+
+            // El botón llama a la función principal para mostrar/ocultar el menú
+            configBtn.onclick = (event) => toggleSettingsMenu(event);
+
+            // HTML del menú desplegable (SIN onclicks en el HTML)
+            const settingsMenuHTML = `
+        <div class="settings-dropdown" id="theme-settings-menu">
+            <button data-theme="light">
+                <i class="fas fa-sun"></i> Claro
+            </button>
+            <button data-theme="dark">
+                <i class="fas fa-moon"></i> Oscuro
+            </button>
+            <button data-theme="tetrico">
+                <i class="fas fa-terminal"></i> Tétrico
+            </button>
+        </div>
+    `;
+
+            configWrapper.appendChild(configBtn);
+            configWrapper.insertAdjacentHTML('beforeend', settingsMenuHTML);
+            container.appendChild(configWrapper);
+
+            // 4. AÑADIR EVENT LISTENERS A LOS BOTONES DEL MENÚ (LA CORRECCIÓN CLAVE)
+            // Seleccionamos los botones del menú que acabamos de inyectar
+            const menuButtons = configWrapper.querySelectorAll('.settings-dropdown button');
+
+            menuButtons.forEach(button => {
+                const themeName = button.getAttribute('data-theme');
+                button.addEventListener('click', () => {
+                    setTheme(themeName);
+                    // Opcional: cierra el menú después de seleccionar un tema
+                    document.getElementById('theme-settings-menu').classList.remove('active');
+                });
+            });
+
+
+            // 5. AÑADE EL BOTÓN DE CERRAR SESIÓN
+            const logoutBtn = document.createElement('button');
+            logoutBtn.className = 'tab-button';
+            logoutBtn.textContent = 'Cerrar Sesión';
+            logoutBtn.onclick = () => location.reload();
+            container.appendChild(logoutBtn);
+
+            loadTheme();
+        }
+
+        // =========================================================
+        // --- FUNCIÓN showTab (Añade esta lógica si no la tienes)
+        // =========================================================
+        function showTab(tabId) {
+            // Ocultar todas las secciones
+            document.querySelectorAll('.tab-content').forEach(section => {
+                section.style.display = 'none';
+            });
+
+            // Mostrar la sección seleccionada
+            const activeSection = document.getElementById(tabId);
+            if (activeSection) {
+                // Usa 'flex' o 'block' dependiendo de tu estilo base, pero 'flex' fue usado en tu sección
+                activeSection.style.display = 'flex';
+            }
+
+            // Actualizar el estado 'active' de los botones
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            // Lógica para marcar el botón activo... (asumo que ya existe)
+
+
+            // 🛑 [CLAVE] Cargar datos específicos de la pestaña
+            if (tabId === 'dashboard') {
+                reloadDashboardWithCurrentFilters();
+            } else if (tabId === 'paymentsSection') {
+                loadPaymentsData(); // Si existe
+            } else if (tabId === 'medicinaSection') {
+                loadMedicinaFilters();   // ← PRIMERO colocar meses/años
+                loadMedicinaData();      // ← LUEGO cargar datos con filtros
+            }
+        }
+
+        // --------------------------------
+        // Load participants
+        // --------------------------------
+        async function loadParticipantsAndRender() {
+            const params = {};
+            // use filter if provided (tutora/participante)
+            if (userFilterType && userFilterValue) { params.filterType = userFilterType; params.filterValue = userFilterValue; }
+            const res = await fetchData('getParticipants', params, 'GET');
+            if (res.status === 'success' && Array.isArray(res.data)) {
+                allParticipants = res.data;
+                allParticipantsHeaders = res.headers || [];
+                allParticipantsMap = {}; allParticipants.forEach(p => { allParticipantsMap[p.CODIGO] = p; });
+                populateSelects();
+                renderParticipantsTable(allParticipants, allParticipantsHeaders);
+                renderCrudTable(allParticipants, allParticipantsHeaders);
+                showToast(`Cargados ${allParticipants.length} participantes`, 'success', 1400);
+            } else {
+                allParticipants = []; renderParticipantsTable([]); renderCrudTable([]);
+                showToast('No se pudieron cargar participantes', 'error', 3000);
+            }
+        }
+
+        function populateSelects() {
+            // 👉 SOLO llenamos los selects de NOTAS y ADMIN
+            ['noteParticipantCode', 'adminCode'].forEach(id => {
+                const sel = document.getElementById(id);
+                if (!sel) return;
+
+                sel.innerHTML = '<option value="">-- Seleccionar Participante --</option>';
+                allParticipants.forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p.CODIGO;
+                    opt.textContent = `${p.CODIGO} - ${p.PARTICIPANTE}`;
+                    sel.appendChild(opt);
+                });
+            });
+
+            // Para el buscador de pagos, si ya hay algo escrito, refrescamos resultados
+            if (paymentParticipantSearchInput) {
+                const term = paymentParticipantSearchInput.value.trim().toLowerCase();
+                renderPaymentSearchResults(term);
+            }
+        }
+
+
+        // Participants table (dashboard)
+        function renderParticipantsTable(participants, headers = []) {
+            const thRow = document.getElementById('participantTableHeaders');
+            const tbody = document.getElementById('participantsTableBody');
+
+            thRow.innerHTML = '';
+            tbody.innerHTML = '';
+
+            if (!participants || participants.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="100">No hay participantes cargados.</td></tr>';
+                return;
+            }
+
+            const baseHeaders = ['CODIGO', 'PARTICIPANTE', 'TUTORA'];
+            const monthHeaders = (headers || []).filter(h => /^\d{6}$/.test(h)).sort();
+            const visible = [...baseHeaders, 'ABONO_ACUMULADO', ...monthHeaders];
+
+            // Estilos CSS Integrados (para el check y la cruz)
+            const PAID_STYLE = `
+    color: #065F46; /* Verde oscuro */
+    font-weight: 700;
+    font-size: 1.1rem;
+    background-color: #D1FAE5; /* Verde claro */
+    border-radius: 4px;
+    padding: 3px 6px;
+    display: inline-block;
+  `;
+
+            const UNPAID_STYLE = `
+    color: #B91C1C; /* Rojo oscuro */
+    font-weight: 700;
+    font-size: 1.1rem;
+    background-color: #FEE2E2; /* Rojo claro solicitado */
+    border-radius: 4px;
+    padding: 3px 6px;
+    display: inline-block;
+  `;
+
+            // Renderizar encabezados
+            visible.forEach(h => {
+                const th = document.createElement('th');
+                th.textContent = /^\d{6}$/.test(h) ? (formatYearMonthShort(h)) : h.replace('_', ' ');
+                if (/^\d{6}$/.test(h)) th.style.textAlign = 'center';
+                thRow.appendChild(th);
+            });
+
+            // Renderizar filas de participantes
+            participants.forEach(p => {
+                const tr = document.createElement('tr');
+                visible.forEach(h => {
+                    const td = document.createElement('td');
+                    let v = p[h] || '';
+
+                    if (/^\d{6}$/.test(h)) {
+                        // Es una columna de mes (YYYYMM)
+                        td.style.textAlign = 'center';
+
+                        if ((v + '').toUpperCase() === 'X') {
+                            // PAGADO: Check verde con estilos integrados
+                            td.innerHTML = `<span style="${PAID_STYLE}">✔</span>`;
+                        } else {
+                            // NO PAGADO: X roja con estilos integrados
+                            td.innerHTML = `<span style="${UNPAID_STYLE}">X</span>`;
+                        }
+
+                    } else if (h === 'ABONO_ACUMULADO') {
+                        // Formato de moneda para el abono
+                        td.textContent = formatCurrency(parseFloat(v || 0));
+                        td.style.textAlign = 'right';
+                    }
+                    else {
+                        // Otros datos (Nombre, Tutora, Código)
+                        td.textContent = v;
+                    }
+
+                    tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+            });
+        }
+
+        // CRUD Table
+        function renderCrudTable(participants, headers = []) {
+            crudParticipantTableHeaders.innerHTML = '';
+            crudParticipantsTableBody.innerHTML = '';
+
+            if (!participants || participants.length === 0) {
+                crudParticipantsTableBody.innerHTML = '<tr><td colspan="100">No se encontraron participantes.</td></tr>';
+                return;
+            }
+
+            const baseHeaders = ['CODIGO', 'PARTICIPANTE', 'NACIONALIDAD', 'TUTORA', 'COSTO_MENSUAL', 'MES_INSCRIPCION', 'URL_ID'];
+            const visible = [...baseHeaders, 'ACCIONES'];
+
+            // Encabezados
+            visible.forEach(h => {
+                const th = document.createElement('th');
+                th.textContent = h.replace('_', ' ');
+                crudParticipantTableHeaders.appendChild(th);
+            });
+
+            // Filas
+            participants.forEach(p => {
+                const tr = document.createElement('tr');
+
+                // 🔥🔥🔥 AQUI SE AGREGA EL SOPORTE PARA FILTRAR 🔥🔥🔥
+                tr.setAttribute("data-codigo", p.CODIGO || "");
+                tr.setAttribute("data-nombre", p.PARTICIPANTE || "");
+
+                visible.forEach(h => {
+                    const td = document.createElement('td');
+
+                    if (h === 'ACCIONES') {
+                        td.innerHTML = `
+          <div class="action-buttons">
+            <button class="btn-action edit" title="Editar" onclick="openEditModal('${p.CODIGO}')">
+              <i>✏️</i><span>Editar</span>
+            </button>
+            <button class="btn-action view" title="Detalle" onclick="openDetailModal('${p.CODIGO}')">
+              <i>🔍</i><span>Detalle</span>
+            </button>
+            <button class="btn-action delete" title="Eliminar" onclick="deleteParticipantConfirm('${p.CODIGO}','${escape(p.PARTICIPANTE)}')">
+              <i>🗑️</i><span>Eliminar</span>
+            </button>
+            <button class="btn-action link" title="Copiar URL" onclick="copyParticipantURL('${p.URL_ID}')">
+              <i>🔗</i><span>Link</span>
+            </button>
+          </div>
+        `;
+                    } else if (h === 'COSTO_MENSUAL' || h === 'ABONO_ACUMULADO') {
+                        td.textContent = formatCurrency(parseFloat(p[h] || 0));
+                    } else {
+                        td.textContent = p[h] || '';
+                    }
+
+                    tr.appendChild(td);
+                });
+
+                crudParticipantsTableBody.appendChild(tr);
+            });
+        }
+
+        function filterCrudParticipantsTable() {
+            const txt = (document.getElementById("crudParticipantsSearch")?.value || "")
+                .trim()
+                .toLowerCase();
+
+            const rows = document.querySelectorAll("#crudParticipantsTableBody tr");
+
+            rows.forEach(row => {
+                const codigo = row.getAttribute("data-codigo")?.toLowerCase() || "";
+                const nombre = row.getAttribute("data-nombre")?.toLowerCase() || "";
+
+                if (codigo.includes(txt) || nombre.includes(txt)) {
+                    row.style.display = "";
+                } else {
+                    row.style.display = "none";
+                }
+            });
+        }
+
+        // --------------------------------
+        // Buscador dinámico de participante (Aportes)
+        // --------------------------------
+        if (paymentParticipantSearchInput) {
+            // Escribir: filtra resultados con un pequeño debounce para que no se pegue
+            paymentParticipantSearchInput.addEventListener('input', (e) => {
+                const term = e.target.value.trim().toLowerCase();
+                clearTimeout(paymentSearchTimeout);
+                paymentSearchTimeout = setTimeout(() => {
+                    renderPaymentSearchResults(term);
+                }, 120); // 120ms -> fluido sin trabarse
+            });
+
+            // Al hacer focus, mostrar lista completa (primeros N)
+            paymentParticipantSearchInput.addEventListener('focus', () => {
+                const term = paymentParticipantSearchInput.value.trim().toLowerCase();
+                renderPaymentSearchResults(term);
+            });
+        }
+
+        // Cerrar lista al hacer click fuera
+        document.addEventListener('click', (e) => {
+            const wrapper = document.getElementById('paymentParticipantSearchWrapper');
+            if (!wrapper || !paymentParticipantResults) return;
+            if (!wrapper.contains(e.target)) {
+                paymentParticipantResults.innerHTML = '';
+            }
+        });
+
+        function renderPaymentSearchResults(term) {
+            if (!paymentParticipantResults) return;
+            paymentParticipantResults.innerHTML = '';
+
+            if (!allParticipants || allParticipants.length === 0) {
+                const div = document.createElement('div');
+                div.className = 'participant-result-empty';
+                div.textContent = 'Cargando participantes...';
+                paymentParticipantResults.appendChild(div);
+                return;
+            }
+
+            let filtered;
+            if (!term) {
+                // sin texto -> mostrar primeros 50 para que no se ponga pesado
+                filtered = allParticipants.slice(0, 50);
+            } else {
+                const texto = term.toLowerCase();
+                filtered = allParticipants
+                    .filter(p => {
+                        const codigo = (p.CODIGO || '').toString().toLowerCase();
+                        const nombre = (p.PARTICIPANTE || '').toString().toLowerCase();
+                        return codigo.includes(texto) || nombre.includes(texto);
+                    })
+                    .slice(0, 50); // limitamos cantidad para mantener la fluidez
+            }
+
+            if (filtered.length === 0) {
+                const div = document.createElement('div');
+                div.className = 'participant-result-empty';
+                div.textContent = 'Sin resultados';
+                paymentParticipantResults.appendChild(div);
+                return;
+            }
+
+            filtered.forEach(p => {
+                const item = document.createElement('div');
+                item.className = 'participant-result-item';
+                item.innerHTML = `
+      <span><strong>${p.CODIGO}</strong> - ${p.PARTICIPANTE}</span>
+      <span style="font-size:.8rem;color:var(--muted);">${p.TUTORA || ''}</span>
+    `;
+                item.addEventListener('click', () => {
+                    selectPaymentParticipant(p.CODIGO);
+                });
+                paymentParticipantResults.appendChild(item);
+            });
+        }
+
+        function selectPaymentParticipant(code) {
+            const p = allParticipantsMap[code];
+            if (!p) return;
+
+            // Mostrar texto en el input de búsqueda
+            if (paymentParticipantSearchInput) {
+                paymentParticipantSearchInput.value = `${p.CODIGO} - ${p.PARTICIPANTE}`;
+            }
+
+            // Nombre seleccionado
+            if (selectedParticipantNameEl) {
+                selectedParticipantNameEl.textContent = p.PARTICIPANTE;
+            }
+
+            // Guardar código y disparar el flujo normal
+            paymentParticipantCodeInput.value = code;
+            paymentParticipantCodeInput.dispatchEvent(new Event('change'));
+
+            // Cerrar lista
+            if (paymentParticipantResults) {
+                paymentParticipantResults.innerHTML = '';
+            }
+        }
+
+        paymentParticipantCodeInput.addEventListener('change', async (e) => {
+            const code = e.target.value;
+            if (!code || !allParticipantsMap[code]) { selectedParticipantNameEl.textContent = '---'; monthsToPayList.innerHTML = '<p>Seleccione un participante para cargar los meses.</p>'; submitPaymentButton.disabled = true; return; }
+            selectedParticipantNameEl.textContent = allParticipantsMap[code].PARTICIPANTE;
+            await loadFinancialSummary(code);
+        });
+
+        amountPaidInput.addEventListener('input', calculatePaymentSummary);
+
+        function renderMonthsCheckboxes(availableMonths = [], financialStatus = {}) {
+            monthsToPayList.innerHTML = '';
+            const sorted = (availableMonths || []).slice().sort();
+            if (sorted.length === 0) { monthsToPayList.innerHTML = '<p>No hay meses disponibles.</p>'; return; }
+            sorted.forEach(ym => {
+                const isPaid = (financialStatus[ym] || '').toString().toUpperCase() === 'X';
+                const label = document.createElement('label'); label.className = 'month-item ' + (isPaid ? 'paid' : 'pending');
+                const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.value = ym; checkbox.style.marginRight = '8px';
+                if (isPaid) { checkbox.checked = true; checkbox.disabled = true; } else { checkbox.addEventListener('change', () => { if (checkbox.checked) label.classList.add('pending-selected'); else label.classList.remove('pending-selected'); calculatePaymentSummary(); }); }
+                label.appendChild(checkbox); label.appendChild(document.createTextNode(formatYearMonthLong(ym)));
+                monthsToPayList.appendChild(label);
+            });
+        }
+
+        async function loadFinancialSummary(code) {
+            submitPaymentButton.disabled = true;
+            monthsToPayList.innerHTML = '<p>Cargando estado financiero...</p>';
+            const res = await fetchData('getParticipantFinancialSummary', { participantCode: code }, 'GET');
+            if (res.status === 'success') {
+                financialSummary = res;
+                const mesesPagados = Object.entries(res.financialStatus || {}).filter(([k, v]) => v === 'X').map(([k]) => k).sort();
+                const ultimoMesPagado = mesesPagados.length ? mesesPagados[mesesPagados.length - 1] : null;
+                // availableMonths already sorted by backend
+                renderMonthsCheckboxes(res.availableMonths || [], res.financialStatus || {});
+                monthlyCostValueEl.textContent = formatCurrency(res.monthlyCost || 0);
+                abonoBalanceValueEl.textContent = formatCurrency(res.abonoBalance || 0);
+                calculatePaymentSummary();
+                submitPaymentButton.disabled = false;
+                // load history for selected if needed
+                await loadContributionHistory({ participantCode: code });
+            } else {
+                showToast(res.message || 'Error al cargar financiero', 'error');
+                monthsToPayList.innerHTML = '<p style="color:var(--danger)">Error al cargar resumen.</p>';
+            }
+        }
+
+        function calculatePaymentSummary() {
+            if (!financialSummary || !financialSummary.monthlyCost) return;
+
+            const montoEntregado = parseFloat(amountPaidInput.value) || 0;
+            const abonoAnterior = parseFloat(financialSummary.abonoBalance || 0);
+            const costoMensual = parseFloat(financialSummary.monthlyCost || 0);
+
+            // Meses seleccionados manualmente (para pagar)
+            const monthsToPay = Array.from(monthsToPayList.querySelectorAll('input[type=checkbox]:checked'))
+                .map(cb => cb.value)
+                .filter(ym => (financialSummary.financialStatus || {})[ym] !== 'X');
+
+            const totalCostoMeses = monthsToPay.length * costoMensual;
+            const totalFondo = abonoAnterior + montoEntregado;
+            const nuevoAbono = totalFondo - totalCostoMeses;
+
+            totalCostValueEl.textContent = formatCurrency(totalCostoMeses);
+            abonoSurplusValueEl.textContent = formatCurrency(nuevoAbono);
+            abonoSurplusValueEl.style.color = nuevoAbono < 0 ? 'var(--danger)' : 'var(--success)';
+            submitPaymentButton.disabled = (nuevoAbono < 0) || (totalCostoMeses === 0 && montoEntregado === 0 && abonoAnterior === 0);
+
+            // ✅ ACTUALIZAR DEUDA TOTAL (REAL, HASTA EL MES ACTUAL)
+            if (financialSummary && financialSummary.financialStatus) {
+                const estadoFinanciero = financialSummary.financialStatus;
+                const mesesTotales = Object.keys(estadoFinanciero).sort();
+                const hoy = new Date();
+                const mesActualCodigo = `${hoy.getFullYear()}${String(hoy.getMonth() + 1).padStart(2, '0')}`;
+
+                // Tomar solo los meses <= actual y no pagos
+                const mesesAtrasados = mesesTotales.filter(ym => ym <= mesActualCodigo && (estadoFinanciero[ym] || '').toUpperCase() !== 'X');
+                const totalDeuda = mesesAtrasados.length * costoMensual;
+
+                totalPendingDebtValueEl.textContent = formatCurrency(totalDeuda);
+                pendingMonthsCountEl.textContent = mesesAtrasados.length;
+            }
+        }
+
+
+        // Submit registerComplexPayment (bloquea botón)
+        paymentForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (submitPaymentButton.dataset.processing === 'true') return;
+            const participantCode = paymentParticipantCodeInput.value;
+            if (!participantCode) { showToast('Seleccione el participante', 'error'); return; }
+            const montoEntregado = parseFloat(amountPaidInput.value) || 0;
+            const mesesSeleccionados = Array.from(monthsToPayList.querySelectorAll('input[type=checkbox]:checked')).map(cb => cb.value).filter(ym => (financialSummary.financialStatus || {})[ym] !== 'X');
+            if (montoEntregado <= 0 && mesesSeleccionados.length === 0 && !(financialSummary.abonoBalance > 0)) { showToast('No hay monto ni meses seleccionados.', 'error'); return; }
+
+            // bloqueo UI
+            submitPaymentButton.dataset.origText = submitPaymentButton.innerHTML;
+            submitPaymentButton.innerHTML = '⏳ Creando aporte...'; submitPaymentButton.disabled = true; submitPaymentButton.dataset.processing = 'true';
+            showToast('Creando aporte...', 'info');
+
+            // calcular nuevo abono final
+            const abonoAnterior = parseFloat(financialSummary.abonoBalance || 0);
+            const costoMensual = parseFloat(financialSummary.monthlyCost || 0);
+            const totalCostoMeses = mesesSeleccionados.length * costoMensual;
+            const finalAbono = (abonoAnterior + montoEntregado) - totalCostoMeses;
+
+            const payload = {
+                participantCode,
+                amountPaid: montoEntregado,
+                mesesPagados: JSON.stringify(mesesSeleccionados),
+                finalAbono,
+                paymentObservaciones: document.getElementById('paymentObservaciones').value || ''
+            };
+
+            const res = await fetchData('registerComplexPayment', payload, 'POST');
+            if (res.status === 'success') {
+                showToast('✅ Aporte creado y guardado exitosamente.', 'success');
+                limpiarFormularioAportes();
+                await loadParticipantsAndRender();
+            } else {
+                showToast(res.message || 'Error creando aporte', 'error', 4000);
+            }
+            // safety re-enable
+            setTimeout(() => { submitPaymentButton.disabled = false; submitPaymentButton.dataset.processing = 'false'; submitPaymentButton.innerHTML = submitPaymentButton.dataset.origText || 'Registrar Aporte'; }, 3000);
+        });
+
+        function limpiarFormularioAportes() {
+            // 0. Limpiar Participante
+            paymentParticipantSearch.value
+            // 1. Limpiar monto pagado
+            amountPaidInput.value = '';
+
+            // 2. Limpiar observaciones
+            const obs = document.getElementById('paymentObservaciones');
+            if (obs) obs.value = '';
+
+            // 3. Desmarcar todos los meses
+            const meses = monthsToPayList.querySelectorAll('input[type=checkbox]');
+            meses.forEach(cb => cb.checked = false);
+
+            // 4. Limpiar el código del participante
+            paymentParticipantCodeInput.value = '';
+
+            // 5. Opcional: limpiar el resumen mostrado en pantalla
+            totalCostValueEl.textContent = '$0';
+            abonoSurplusValueEl.textContent = '$0';
+            pendingMonthsCountEl.textContent = '0';
+            totalPendingDebtValueEl.textContent = '$0';
+
+            // Evita recalcular con datos viejos
+            financialSummary = null;
+        }
+
+
+        // =================================================================================
+        // === HISTORIAL DE APORTES (CORREGIDO para usar objetos y Tutora Filter) ===
+        // =================================================================================
+
+        async function loadContributionHistory(params = {}) {
+            const historyTableBody = document.getElementById('contributionHistoryTableBody');
+            historyTableBody.innerHTML = '<tr><td colspan="7">Cargando historial de aportes...</td></tr>';
+
+            // La función fetchData ahora incluye los params (filtros de Tutora)
+            const res = await fetchData('getContributionHistory', params, 'GET');
+
+            if (res.status === 'success' && Array.isArray(res.data)) {
+                window.historyData = res.data;
+                renderContributionHistory(window.historyData);
+                populateHistoryMonthYearSelects();
+
+            } else {
+                const errorMessage = res.message || 'Error al cargar historial. Asegúrese de que la App Script esté implementada correctamente y devuelva objetos.';
+                historyTableBody.innerHTML = `<tr><td colspan="7">${errorMessage}</td></tr>`;
+                showToast(`❌ ${errorMessage}`, 'danger');
+                window.historyData = [];
+            }
+        }
+
+        // Función de renderizado separada que usa los nombres de las propiedades
+        function renderContributionHistory(history) {
+            const historyTableBody = document.getElementById('contributionHistoryTableBody');
+            historyTableBody.innerHTML = '';
+
+            if (history.length === 0) {
+                historyTableBody.innerHTML = `<tr><td colspan="7">No hay registros de aportes ${userFilterType === 'TUTORA' ? 'para tus participantes' : ''}.</td></tr>`;
+                return;
+            }
+
+            history.forEach(h => {
+                const row = historyTableBody.insertRow();
+                const fecha = formatDate(h.FECHA); // Asumiendo que el campo es FECHA
+                const codigo = h.CODIGO_PARTICIPANTE; // Asumiendo que el campo es CODIGO_PARTICIPANTE
+                const participante = allParticipantsMap[codigo]?.PARTICIPANTE || 'N/A';
+                const tutora = allParticipantsMap[codigo]?.TUTORA || 'N/A';
+                const monto = h.MONTO_PAGADO || 0; // Asumiendo que el campo es MONTO
+                const mes = h.MESES_CUBIERTOS || 'N/A'; // Ajusta si el nombre de tu columna es diferente
+                const abono = h.ABONO_REMANENTE || 'N/A'; // Ajusta si el nombre de tu columna es diferente
+                const observaciones = h.OBSERVACIONES || 'N/A'; // Asumiendo que el campo es REGISTRO
+
+                row.insertCell().textContent = fecha;
+                row.insertCell().textContent = codigo;
+                row.insertCell().textContent = participante;
+                row.insertCell().textContent = tutora;
+                row.insertCell().textContent = formatCurrency(monto);
+                // 1. Intentar parsear la cadena JSON
+                let mesesArray = [];
+                try {
+                    mesesArray = JSON.parse(mes);
+                    if (!Array.isArray(mesesArray)) {
+                        mesesArray = [];
+                    }
+                } catch (e) {
+                    mesesArray = [];
+                }
+
+                // 2. Formatear cada código de mes a 'MMM YYYY' y unirlos con un separador
+                const mesesFormateados = mesesArray.map(formatMonthCode).join(' - ');
+
+                // 3. Insertar el texto formateado
+                row.insertCell().textContent = mesesFormateados;
+                row.insertCell().textContent = formatCurrency(abono);
+                row.insertCell().textContent = observaciones;
+            });
+        }
+
+        function filterContributionHistory() {
+            const filterText = document.getElementById('filterContributionInput').value.toLowerCase();
+            const filtered = window.historyData.filter(h => {
+                const participant = allParticipantsMap[h.CODIGO_PARTICIPANTE]?.PARTICIPANTE || '';
+                const tutora = allParticipantsMap[h.CODIGO_PARTICIPANTE]?.TUTORA || '';
+                return h.CODIGO_PARTICIPANTE.toLowerCase().includes(filterText) ||
+                    participant.toLowerCase().includes(filterText) ||
+                    tutora.toLowerCase().includes(filterText);
+            });
+            renderContributionHistory(filtered);
+        }
+
+        // =================================================================================
+        // === FILTROS CORREGIDOS PARA HISTORIAL DE APORTES (por nombre, fecha y tutora) ===
+        // =================================================================================
+
+        function applyHistoryFilters() {
+            if (!window.historyData) return;
+
+            const txt = (document.getElementById('historyFilterText')?.value || '').trim().toLowerCase();
+            const mesSel = document.getElementById('historyFilterMonth')?.value || '';   // <-- YYYYMM
+            const añoSel = document.getElementById('historyFilterYear')?.value || '';    // <-- YYYY
+            const tutora = (document.getElementById('historyFilterTutora')?.value || '').trim().toLowerCase();
+
+            // Convertimos lo que viene del select
+            const mesFiltro = mesSel ? mesSel.slice(4, 6) : "";   // extraer solo MM
+            const añoFiltro = añoSel ? añoSel : "";               // solo YYYY
+
+            function parseFlexibleDate(d) {
+                if (!d) return null;
+                const iso = new Date(d);
+                if (!isNaN(iso.getTime())) return iso;
+
+                const p = d.split('/');
+                if (p.length === 3) {
+                    const dd = parseInt(p[0]), mm = parseInt(p[1]) - 1, yy = parseInt(p[2]);
+                    const dt = new Date(yy, mm, dd);
+                    if (!isNaN(dt.getTime())) return dt;
+                }
+
+                const p2 = d.split('-');
+                if (p2.length === 3) {
+                    const yy = parseInt(p2[0]), mm = parseInt(p2[1]) - 1, dd = parseInt(p2[2]);
+                    const dt = new Date(yy, mm, dd);
+                    if (!isNaN(dt.getTime())) return dt;
+                }
+
+                return null;
+            }
+
+            const filtrados = window.historyData.filter(h => {
+                const codigoRaw = (h.CODIGO_PARTICIPANTE || "").toString();
+                const codigoLower = codigoRaw.toLowerCase();
+                const participante = (allParticipantsMap[codigoRaw]?.PARTICIPANTE || "").toLowerCase();
+                const participanteFallback = (h.PARTICIPANTE || "").toLowerCase();
+                const tutoraItem = (allParticipantsMap[codigoRaw]?.TUTORA || h.TUTORA || "").toLowerCase();
+
+                // FILTRO TEXTO (código o nombre)
+                if (txt) {
+                    if (!(codigoLower.includes(txt) || participante.includes(txt) || participanteFallback.includes(txt))) {
+                        return false;
+                    }
+                }
+
+                // FILTRO TUTORA
+                if (tutora) {
+                    if (!tutoraItem.includes(tutora)) return false;
+                }
+
+                // --- FILTRO POR MES / AÑO (fecha de registro) ---
+                const fecha = parseFlexibleDate(h.FECHA);
+                if (!fecha) return false;
+
+                const mesRegistro = String(fecha.getMonth() + 1).padStart(2, '0'); // MM
+                const añoRegistro = String(fecha.getFullYear());                  // YYYY
+
+                // SOLO MES (sin año)
+                if (mesFiltro && !añoFiltro) {
+                    if (mesRegistro !== mesFiltro) return false;
+                }
+
+                // SOLO AÑO (sin mes)
+                if (!mesFiltro && añoFiltro) {
+                    if (añoRegistro !== añoFiltro) return false;
+                }
+
+                // MES + AÑO juntos
+                if (mesFiltro && añoFiltro) {
+                    if (!(mesRegistro === mesFiltro && añoRegistro === añoFiltro)) return false;
+                }
+
+                return true;
+            });
+
+            renderContributionHistory(filtrados);
+        }
+
+
+
+        // =================================================================================
+        // === LISTENERS PARA FILTROS (reactivos) ===
+        // =================================================================================
+        document.getElementById('historyFilterText')?.addEventListener('input', applyHistoryFilters);
+        document.getElementById('historyFilterMonth')?.addEventListener('change', applyHistoryFilters);
+        document.getElementById('historyFilterYear')?.addEventListener('change', applyHistoryFilters);
+        document.getElementById('historyFilterTutora')?.addEventListener('change', applyHistoryFilters);
+
+        // =================================================================================
+        // === LLENAR LOS SELECTS DE MESES Y AÑOS SEGÚN FECHA DE REGISTRO ===
+        // =================================================================================
+        function populateHistoryMonthYearSelects() {
+            const monthSel = document.getElementById('historyFilterMonth');
+            const yearSel = document.getElementById('historyFilterYear');
+            if (!monthSel || !yearSel || !window.historyData) return;
+
+            const mesesSet = new Set();
+            const añosSet = new Set();
+
+            function parseFlexibleDate(d) {
+                if (!d) return null;
+                const asDate = new Date(d);
+                if (!isNaN(asDate.getTime())) return asDate;
+                const parts = String(d).split('/');
+                if (parts.length === 3) {
+                    const day = parseInt(parts[0], 10);
+                    const month = parseInt(parts[1], 10) - 1;
+                    const year = parseInt(parts[2], 10);
+                    const dt = new Date(year, month, day);
+                    if (!isNaN(dt.getTime())) return dt;
+                }
+                const parts2 = String(d).split('-');
+                if (parts2.length === 3) {
+                    const year = parseInt(parts2[0], 10);
+                    const month = parseInt(parts2[1], 10) - 1;
+                    const day = parseInt(parts2[2], 10);
+                    const dt = new Date(year, month, day);
+                    if (!isNaN(dt.getTime())) return dt;
+                }
+                return null;
+            }
+
+            window.historyData.forEach(item => {
+                const d = parseFlexibleDate(item.FECHA);
+                if (d) {
+                    const año = d.getFullYear().toString();
+                    const mes = año + String(d.getMonth() + 1).padStart(2, '0');
+                    mesesSet.add(mes);
+                    añosSet.add(año);
+                }
+            });
+
+            // Limpiar y poblar selects
+            monthSel.innerHTML = '<option value="">Mes</option>';
+            Array.from(mesesSet).sort().forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m;
+                opt.textContent = typeof formatYearMonthLong === 'function' ? formatYearMonthLong(m) : m;
+                monthSel.appendChild(opt);
+            });
+
+            yearSel.innerHTML = '<option value="">Año</option>';
+            Array.from(añosSet).sort().forEach(y => {
+                const opt = document.createElement('option');
+                opt.value = y;
+                opt.textContent = y;
+                yearSel.appendChild(opt);
+            });
+        }
+
+
+
+
+        // --------------------------------
+        // Notes: load/create/update/delete
+        // --------------------------------
+
+        // --- ESTILOS GLOBALES (visibles para todas las funciones) ---
+        const CARD_BASE_STYLE = 'padding: 15px; margin-bottom: 15px; border-radius: 8px; transition: background-color 0.3s ease;';
+        const PENDING_CARD_STYLE = 'background-color: #FEF3C7; border: 1px solid #FBBF24; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);'; // Amarillo claro
+        const SOLVED_CARD_STYLE = 'background-color: #D1FAE5; border: 1px solid #34D399; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);'; // Verde claro
+        const SOLUTION_BOX_STYLE = 'margin-top:12px; padding:10px; background-color:rgba(0,128,0,0.08); border-left:4px solid #10B981; border-radius:4px;';
+
+        // --- CARGAR LAS NOTAS ---
+        async function loadNotes(filterValue = '') {
+            notesListContainer.innerHTML = '<p>Cargando notas...</p>';
+            const res = await fetchData('getNotes', { filterValue: filterValue || '' }, 'GET');
+
+            if (res.status === 'success' && Array.isArray(res.data)) {
+                // Guardamos globalmente para filtrado dinámico
+                window.notesData = res.data.slice();
+                renderNotes(res.data, filterValue);
+            } else {
+                notesListContainer.innerHTML = '<p>Error cargando notas.</p>';
+                window.notesData = [];
+            }
+        }
+
+        // --- RENDERIZAR Y FILTRAR ---
+        function renderNotes(data = [], filterValue = '') {
+            notesListContainer.innerHTML = '';
+
+            if (!data || data.length === 0) {
+                notesListContainer.innerHTML = '<p>No hay notas.</p>';
+                return;
+            }
+
+            const filter = (filterValue || '').toString().trim().toLowerCase();
+
+            const filtered = data.filter(n => {
+                if (!filter) return true;
+                const codigo = (n.CODIGO_PARTICIPANTE || '').toString().toLowerCase();
+                const participante = (allParticipantsMap[n.CODIGO_PARTICIPANTE]?.PARTICIPANTE || '').toLowerCase();
+                return codigo.includes(filter) || participante.includes(filter);
+            });
+
+            if (filtered.length === 0) {
+                notesListContainer.innerHTML = '<p>No se encontraron notas con ese filtro.</p>';
+                return;
+            }
+
+            filtered.forEach(n => {
+                const solucionStr = (n.SOLUCION !== undefined && n.SOLUCION !== null) ? String(n.SOLUCION).trim() : '';
+                const isSolved = solucionStr.length > 0;
+                const cardColorStyle = isSolved ? SOLVED_CARD_STYLE : PENDING_CARD_STYLE;
+
+                const card = document.createElement('div');
+                card.style.cssText = CARD_BASE_STYLE + cardColorStyle;
+
+                const fecha = formatDate(n.FECHA) || n.FECHA || '';
+                const participante = (allParticipantsMap[n.CODIGO_PARTICIPANTE] || {}).PARTICIPANTE || n.CODIGO_PARTICIPANTE;
+
+                let solutionHTML = '';
+                if (isSolved) {
+                    solutionHTML = `
+        <div style="${SOLUTION_BOX_STYLE}">
+          <p style="font-weight:600; color:#10B981;">✅ Solución Registrada</p>
+          <p style="margin-top:4px;">${n.SOLUCION || 'N/A'}</p>
+          <p style="margin-top:4px; font-size:.85rem; color:#10B981;">Responsable: ${n.RESPONSABLE_SOLUCION || 'N/A'}</p>
+        </div>
+      `;
+                }
+
+                card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div>
+          <strong>${participante}</strong>
+          <small style="color:var(--muted)">(${n.CODIGO_PARTICIPANTE})</small> ·
+          <small style="color:var(--muted)">${fecha}</small>
+        </div>
+        <div style="display:flex;gap:8px">
+          ${!isSolved
+                        ? `<button class="primary-button" style="padding:6px 8px;font-size:.9rem" onclick="openNoteSolutionModal('${n.ID}','${escape(n.DESCRIPCION || '')}')">🛠️ Solución</button>`
+                        : ''}
+          <button class="button" onclick="deleteNoteConfirm('${n.ID}')">
+            <svg viewBox="0 0 448 512" class="svgIcon">
+              <path d="M135.2 17.7L128 32H32C14.3 32 0 46.3 0 64S14.3 96 32 96H416c17.7 0 32-14.3 32-32s-14.3-32-32-32H320l-7.2-14.3C307.4 6.8 296.3 0 284.2 0H163.8c-12.1 0-23.2 6.8-28.6 17.7zM416 128H32L53.2 467c1.6 25.3 22.6 45 47.9 45H346.9c25.3 0 46.3-19.7 47.9-45L416 128z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <p style="margin-top:8px; font-weight:500;">📌 Descripción:</p>
+      <p style="margin-top:4px; margin-left:15px; border-left: 2px solid #ccc; padding-left: 10px;">${n.DESCRIPCION || ''}</p>
+
+      ${solutionHTML}
+
+      <p style="margin-top:8px;font-size:.9rem;color:var(--muted); border-top: 1px solid rgba(0,0,0,0.05); padding-top: 8px;">
+        Tipo: ${n.TIPO || ''} · Responsable de Registro: ${n.RESPONSABLE_REGISTRO || ''}
+      </p>
+    `;
+                notesListContainer.appendChild(card);
+            });
+        }
+
+        // --- FILTRO DINÁMICO ---
+        const noteFilterInput = document.getElementById('noteFilterCode');
+        if (noteFilterInput) {
+            noteFilterInput.addEventListener('input', e => {
+                const value = e.target.value.trim();
+                if (window.notesData) {
+                    renderNotes(window.notesData, value);
+                } else {
+                    loadNotes(value);
+                }
+            });
+        }
+
+
+        // registerNote (POST -> registerNote)
+        noteForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (submitNoteButton.dataset.processing === 'true') return;
+            const participantCode = document.getElementById('noteParticipantCode').value;
+            const fecha = document.getElementById('noteFecha').value;
+            const tipo = document.getElementById('noteTipo').value;
+            const descripcion = document.getElementById('noteDescripcion').value.trim();
+            if (!participantCode || !fecha || !descripcion) { showToast('Complete todos los campos de la nota', 'error'); return; }
+
+            // UI lock
+            submitNoteButton.dataset.origText = submitNoteButton.innerHTML;
+            submitNoteButton.innerHTML = '⏳ Guardando nota...'; submitNoteButton.disabled = true; submitNoteButton.dataset.processing = 'true';
+            showToast('Guardando nota...', 'info');
+
+            const payload = { code: participantCode, fecha, tipo, descripcion, responsable: userResponsible };
+            const res = await fetchData('registerNote', payload, 'POST');
+
+            // UI unlock cleanup (Se mueve aquí para asegurar que la UI se restablezca ANTES de la recarga)
+            submitNoteButton.disabled = false;
+            submitNoteButton.dataset.processing = 'false';
+            submitNoteButton.innerHTML = submitNoteButton.dataset.origText || 'Registrar Nota';
+
+            if (res.status === 'success') {
+                showToast('✅ Nota creada y guardada exitosamente. Recargando...', 'success');
+
+                // **FIX CLAVE:** Añadir un pequeño retraso. Esto da tiempo a Google Apps Script para confirmar 
+                // la operación en segundo plano y evita que la recarga (loadNotes) cause un error de sesión.
+                await new Promise(resolve => setTimeout(resolve, 500));
+                await loadNotes();
+                noteForm.reset();
+            } else {
+                showToast(res.message || 'Error guardando nota', 'error', 4000);
+            }
+        });
+
+        // updateNoteSolution (modal)
+        window.openNoteSolutionModal = function (noteId, descriptionEscaped) {
+            const desc = unescape(descriptionEscaped);
+            const solution = prompt('Escribe la solución/observación para la nota:', '');
+            if (solution === null) return;
+            const responsible = userResponsible || 'Sistema';
+            showToast('Guardando solución...', 'info');
+
+            fetchData('updateNoteSolution', { noteId, solution, responsible }, 'POST').then(async res => {
+                if (res.status === 'success') {
+                    showToast('✅ Nota actualizada', 'success');
+                    // **FIX CLAVE:** Añadir un pequeño retraso antes de recargar
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                    loadNotes();
+                } else {
+                    showToast(res.message || 'Error', 'error');
+                }
+            });
+        }
+
+        // deleteNote
+        window.deleteNoteConfirm = function (noteId) {
+            if (!confirm('¿Eliminar esta nota? Esta acción es irreversible.')) return;
+            fetchData('deleteNote', { noteId }, 'POST').then(res => {
+                if (res.status === 'success') { showToast('Nota eliminada', 'success'); loadNotes(); } else showToast(res.message || 'Error', 'error');
+            });
+        }
+
+        // --------------------------------
+        // CRUD: add / edit / delete participant
+        // --------------------------------
+        // modal controls add
+        document.getElementById('btnAddParticipant').addEventListener('click', () => { document.getElementById('addParticipantModal').classList.add('active'); document.getElementById('addParticipantModal').setAttribute('aria-hidden', 'false'); });
+        document.getElementById('closeAddModal').addEventListener('click', () => { document.getElementById('addParticipantModal').classList.remove('active'); document.getElementById('addParticipantModal').setAttribute('aria-hidden', 'true'); });
+
+        // add participant submit -> calls addParticipant (POST -> addParticipant)
+        document.getElementById('addParticipantFormModal').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const dataObj = {
+                CODIGO: document.getElementById('modalAddCode').value.trim(),
+                PARTICIPANTE: document.getElementById('modalAddName').value.trim(),
+                NACIONALIDAD: document.getElementById('modalAddNation').value,
+                TUTORA: document.getElementById('modalAddTutor').value,
+                URL_ID: document.getElementById('modalAddUrlId').value || '',
+                COSTO_MENSUAL: parseFloat(document.getElementById('modalAddCost').value || 0),
+                ABONO_ACUMULADO: 0,
+                FECHA_INSCRIPCION: new Date().toLocaleDateString('es-CO'),
+                MES_INSCRIPCION: document.getElementById('modalAddMonth').value
+            };
+            const btn = e.target.querySelector('button[type="submit"]');
+            btn.dataset.origText = btn.innerHTML; btn.innerHTML = '⏳ Guardando...'; btn.disabled = true;
+            const res = await fetchData('addParticipant', { data: JSON.stringify(dataObj) }, 'POST');
+            btn.disabled = false; btn.innerHTML = btn.dataset.origText || 'Guardar Participante';
+            if (res.status === 'success') { showToast('✅ Participante creado', 'success'); document.getElementById('addParticipantModal').classList.remove('active'); await loadParticipantsAndRender(); }
+            else showToast(res.message || 'Error crear participante', 'error');
+        });
+
+        // open edit modal
+        window.openEditModal = function (code) {
+            const participant = allParticipantsMap[code];
+            if (!participant) { showToast('Participante no encontrado', 'error'); return; }
+            document.getElementById('editCodigo').value = participant.CODIGO || '';
+            document.getElementById('editNombre').value = participant.PARTICIPANTE || '';
+            document.getElementById('editNacionalidad').value = participant.NACIONALIDAD || '';
+            document.getElementById('editTutora').value = participant.TUTORA || '';
+            document.getElementById('editCostoMensual').value = participant.COSTO_MENSUAL || 0;
+            document.getElementById('editAbono').value = participant.ABONO_ACUMULADO || 0;
+            document.getElementById('editUrl').value = participant.URL_ID || '';
+            document.getElementById('editMesInscripcion').value = participant.MES_INSCRIPCION || '';
+            document.getElementById('editParticipantModal').classList.add('active'); document.getElementById('editParticipantModal').setAttribute('aria-hidden', 'false');
+        };
+
+        // close edit
+        document.getElementById('closeEditParticipantModal').addEventListener('click', () => { document.getElementById('editParticipantModal').classList.remove('active'); document.getElementById('editParticipantModal').setAttribute('aria-hidden', 'true'); });
+
+        // save edit -> updateParticipant (POST -> updateParticipant(JSON))
+        document.getElementById('editParticipantForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const dataObj = {
+                CODIGO: document.getElementById('editCodigo').value,
+                PARTICIPANTE: document.getElementById('editNombre').value,
+                NACIONALIDAD: document.getElementById('editNacionalidad').value,
+                TUTORA: document.getElementById('editTutora').value,
+                COSTO_MENSUAL: parseFloat(document.getElementById('editCostoMensual').value || 0),
+                ABONO_ACUMULADO: parseFloat(document.getElementById('editAbono').value || 0),
+                URL_ID: document.getElementById('editUrl').value || '',
+                MES_INSCRIPCION: document.getElementById('editMesInscripcion').value || ''
+            };
+            const btn = document.getElementById('btnSaveEdit'); btn.dataset.origText = btn.innerHTML; btn.innerHTML = '⏳ Guardando...'; btn.disabled = true;
+            const res = await fetchData('updateParticipant', { data: JSON.stringify(dataObj) }, 'POST');
+            btn.disabled = false; btn.innerHTML = btn.dataset.origText || 'Guardar Cambios';
+            if (res.status === 'success') { showToast('✅ Participante actualizado', 'success'); document.getElementById('editParticipantModal').classList.remove('active'); await loadParticipantsAndRender(); }
+            else showToast(res.message || 'Error actualizar', 'error');
+        });
+
+        // delete participant
+        window.deleteParticipantConfirm = function (code, nameEscaped) {
+            const name = unescape(nameEscaped);
+            if (!confirm(`¿Eliminar participante ${name} (${code})? Esta acción es irreversible.`)) return;
+            fetchData('deleteParticipant', { code }, 'POST').then(async res => {
+                if (res.status === 'success') { showToast('Participante eliminado', 'success'); await loadParticipantsAndRender(); } else showToast(res.message || 'Error eliminando', 'error');
+            });
+        }
+
+        // update specific month (admin)
+        document.getElementById('adminUpdateForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const code = document.getElementById('adminCode').value;
+            const yearMonth = document.getElementById('adminYearMonth').value;
+            const value = document.getElementById('adminValue').value || '';
+            if (!code || !yearMonth) { document.getElementById('adminUpdateMessage').textContent = 'Complete los campos'; return; }
+            const btnText = e.submitter ? e.submitter.innerText : 'Actualizar';
+            document.getElementById('adminUpdateMessage').textContent = 'Actualizando...';
+            const res = await fetchData('updateParticipantMonth', { code, yearMonth, value }, 'POST');
+            if (res.status === 'success') { document.getElementById('adminUpdateMessage').textContent = res.message || 'Actualizado'; await loadParticipantsAndRender(); } else document.getElementById('adminUpdateMessage').textContent = res.message || 'Error';
+        });
+
+        // --------------------------------
+        // Detail view
+        // --------------------------------
+        window.openDetailModal = function (code) {
+            const p = allParticipantsMap[code];
+            if (!p) { showToast('Participante no encontrado', 'error'); return; }
+
+            const modal = document.getElementById('detailModal');
+            const overlay = document.getElementById('detailOverlay');
+
+            // Banderas según nacionalidad
+            const flagMap = { 'COLOMBIA': 'co', 'VENEZUELA': '🇻🇪' };
+            const nacionalidad = (p.NACIONALIDAD || '').toUpperCase();
+            const bandera = flagMap[nacionalidad] || '🌎';
+
+            // --- Información principal ---
+            document.getElementById('detailParticipantInfo').innerHTML = `
+    <div class="detail-card">
+      <h3>${bandera} ${p.PARTICIPANTE}</h3>
+      <p><strong>Código:</strong> ${p.CODIGO}</p>
+      <p><strong>Tutora:</strong> ${p.TUTORA || 'Sin asignar'}</p>
+      <p><strong>Nacionalidad:</strong> ${p.NACIONALIDAD || 'Desconocida'}</p>
+    </div>
+  `;
+
+            // --- Financiero ---
+            const today = new Date();
+            const currentYM = today.getFullYear() * 100 + (today.getMonth() + 1);
+            let monthsHtml = '';
+
+            (allParticipantsHeaders || [])
+                .filter(h => /^\d{6}$/.test(h))
+                .sort()
+                .forEach(m => {
+                    const val = p[m] || '';
+                    const numeric = parseInt(m);
+                    let bg = '#f3f4f6', color = '#333', symbol = '—';
+
+                    if (numeric < currentYM) {
+                        if (val === 'X') { bg = '#e8f7ed'; color = '#0f5132'; symbol = '✔️'; }
+                        else { bg = '#f8d7da'; color = '#842029'; symbol = '✖️'; }
+                    } else if (numeric === currentYM) {
+                        bg = '#fff3cd'; color = '#856404'; symbol = '•';
+                    }
+
+                    monthsHtml += `<div class="month-box" style="background:${bg};color:${color}">${formatYearMonthShort(m)} ${symbol}</div>`;
+                });
+
+            document.getElementById('detailFinancial').innerHTML = `
+    <div class="detail-card">
+      <h4>💰 Financiero</h4>
+      <p><strong>Costo mensual:</strong> ${formatCurrency(p.COSTO_MENSUAL || 0)}</p>
+      <p><strong>Abono acumulado:</strong> ${formatCurrency(p.ABONO_ACUMULADO || 0)}</p>
+      <div class="months-grid">${monthsHtml}</div>
+    </div>
+  `;
+
+            // --- Pagos ---
+            const payments = [];
+            if (window.historyData && Array.isArray(window.historyData)) {
+                window.historyData.forEach(r => {
+                    const codigo = r[1] || r.codigo || '';
+                    if (String(codigo) === String(code)) payments.push(r);
+                });
+            }
+            const payHtml = payments.length ? `
+    <div class="detail-card">
+      <h4>📅 Pagos</h4>
+      ${payments.map(r => `
+        <div class="payment-item">
+          <span><strong>${formatDate(r[0])}</strong></span>
+          <span>${formatCurrency(parseFloat(r[2] || 0))}</span>
+          <span>Meses: ${r[3] || '-'}</span>
+        </div>
+      `).join('')}
+    </div>` : '<div class="detail-card"><p>No hay pagos registrados</p></div>';
+            document.getElementById('detailPayments').innerHTML = payHtml;
+
+            // --- Notas ---
+            fetchData('getNotes', { filterValue: code }, 'GET').then(res => {
+                if (res.status === 'success' && Array.isArray(res.data)) {
+                    const notes = res.data;
+                    const notesHtml = notes.length ? `
+        <div class="detail-card">
+          <h4>🗒️ Notas</h4>
+          ${notes.map(n => {
+                        const solved = n.ESTADO && n.ESTADO.toLowerCase().includes('solucion');
+                        const bg = solved ? '#e8f7ed' : '#fff3cd';
+                        const border = solved ? '#0f5132' : '#856404';
+                        return `
+              <div class="note-item" style="background:${bg};border-left:4px solid ${border}">
+                <p><strong>${formatDate(n.FECHA)}</strong> · ${n.TIPO}</p>
+                <p>${n.DESCRIPCION}</p>
+              </div>`;
+                    }).join('')}
+        </div>` : '<div class="detail-card"><p>No hay notas registradas</p></div>';
+                    document.getElementById('detailNotes').innerHTML = notesHtml;
+                } else {
+                    document.getElementById('detailNotes').innerHTML = '<p>Error cargando notas</p>';
+                }
+            });
+
+            // Mostrar modal y overlay
+            modal.classList.add('active');
+            overlay.classList.add('show');
+        };
+
+        // Cerrar modal
+        document.getElementById('closeDetailModal').addEventListener('click', closeDetailModal);
+        document.getElementById('detailOverlay').addEventListener('click', closeDetailModal);
+
+        function closeDetailModal() {
+            document.getElementById('detailModal').classList.remove('active');
+            document.getElementById('detailOverlay').classList.remove('show');
+        }
+
+
+        // --------------------------------
+        // Dashboard & charts
+        // --------------------------------
+
+        // 📌 Cargar Dashboard filtrado por mes/año
+        async function loadDashboardData(month, year) {
+            const res = await fetchData(
+                'getDashboardData',
+                {
+                    filterValue: userFilterValue || '',
+                    filterType: userFilterType || '',
+                    month: month || '',
+                    year: year || ''
+                },
+                'GET'
+            );
+
+            if (res.status === 'success' && res.data) {
+                const data = res.data;
+
+                // Métricas
+                document.getElementById('metricTotalParticipants').textContent = data.totalParticipants || 0;
+                document.getElementById('metricMonthlyContribution').textContent = formatCurrency(data.monthlyContribution || 0);
+                document.getElementById('metricParticipantsPaid').textContent = data.participantsPaid || 0;
+                document.getElementById('metricParticipantsDebt').textContent = data.participantsDebt || 0;
+
+                // Gráficos (incluye el mes/año)
+                renderDashboardCharts(data.contributionsByTutor || {}, data.nationalityDistribution || {}, month, year);
+            } else {
+                document.getElementById('metricTotalParticipants').textContent = '0';
+            }
+        }
+
+
+        function renderTutorChartFiltered(tutorData, month, year) {
+
+            if (dashboardCharts.tutorChart)
+                dashboardCharts.tutorChart.destroy();
+
+            const tutorLabels = Object.keys(tutorData || {});
+            const tutorValues = tutorLabels.map(k => tutorData[k]);
+
+            const colors = [
+                '#4F46E5', '#10B981', '#F59E0B',
+                '#EF4444', '#6B7280', '#06B6D4', '#F97316'
+            ];
+
+            const ctx = chartContributionsByTutorCtx.getContext
+                ? chartContributionsByTutorCtx.getContext('2d')
+                : chartContributionsByTutorCtx;
+
+            dashboardCharts.tutorChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: tutorLabels,
+                    datasets: [{
+                        label: `Aportes (${month}/${year})`,
+                        data: tutorValues,
+                        backgroundColor: colors.slice(0, tutorLabels.length),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: { y: { beginAtZero: true } },
+                    plugins: { legend: { display: true } }
+                }
+            });
+        }
+
+
+
+        // 📌 Renderizar gráficos del dashboard
+        function renderDashboardCharts(tutorData, nationalityData, month, year) {
+
+            // Limpiar gráficos anteriores
+            if (dashboardCharts.tutorChart) dashboardCharts.tutorChart.destroy();
+            if (dashboardCharts.nationalityChart) dashboardCharts.nationalityChart.destroy();
+
+            // === GRÁFICO: APORTES POR TUTORA (FILTRADO) ===
+            const colors = ['#4F46E5', '#10B981', '#F59E0B', '#EF4444', '#6B7280', '#06B6D4', '#F97316'];
+
+            const tutorLabels = Object.keys(tutorData || {});
+            const tutorValues = tutorLabels.map(k => tutorData[k]);
+
+            const ctx1 = chartContributionsByTutorCtx.getContext
+                ? chartContributionsByTutorCtx.getContext('2d')
+                : chartContributionsByTutorCtx;
+
+            dashboardCharts.tutorChart = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: tutorLabels,
+                    datasets: [{
+                        label: `Aportes (${month}/${year})`,
+                        data: tutorValues,
+                        backgroundColor: colors.slice(0, tutorLabels.length),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: { y: { beginAtZero: true } },
+                    plugins: { legend: { display: true } }
+                }
+            });
+
+            // === GRÁFICO: PARTICIPANTES POR NACIONALIDAD (NO SE FILTRA) ===
+            const natLabels = Object.keys(nationalityData || {});
+            const natValues = natLabels.map(k => nationalityData[k]);
+
+            const ctx2 = chartNationalityDistributionCtx.getContext
+                ? chartNationalityDistributionCtx.getContext('2d')
+                : chartNationalityDistributionCtx;
+
+            dashboardCharts.nationalityChart = new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: natLabels,
+                    datasets: [{
+                        label: 'Participantes',
+                        data: natValues,
+                        backgroundColor: colors.slice(0, natLabels.length),
+                        hoverOffset: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { position: 'top' } }
+                }
+            });
+        }
+
+        // --------------------------------
+        // Utilities
+        // --------------------------------
+        function formatCurrency(amount) { if (typeof amount !== 'number' && isNaN(amount)) return '$0.00'; const n = Number(amount || 0); return '$' + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+        function formatDate(val) { try { const d = new Date(val); if (isNaN(d)) return val; return d.toLocaleDateString('es-CO'); } catch (e) { return val; } }
+        function formatYearMonthShort(ym) { if (!/^\d{6}$/.test(ym)) return ym; const year = ym.substring(0, 4); const month = ym.substring(4, 6); const dt = new Date(year, month - 1, 1); return dt.toLocaleDateString('es-ES', { month: 'short' }).slice(0, 3).toUpperCase() + '/' + year.slice(2); }
+        function formatYearMonthLong(ym) { if (!/^\d{6}$/.test(ym)) return ym; const year = ym.substring(0, 4); const month = ym.substring(4, 6); const dt = new Date(year, month - 1, 1); return dt.toLocaleDateString('es-CO', { month: 'long', year: 'numeric' }); }
+
+        // copy URL helper
+        function copyParticipantURL(urlId) {
+            if (!urlId) { showToast("⚠️ Este participante no tiene un URL_ID registrado.", "error"); return; }
+            const fullURL = `https://evidencias640-arch.github.io/Sistema_Guerreros_CAPI/modulos/Aportes/participantes.html?urlid=${encodeURIComponent(urlId)}`;
+            navigator.clipboard.writeText(fullURL).then(() => showToast("✅ URL creada y copiada correctamente.", "success")).catch(() => showToast("❌ Error al copiar la URL.", "error"));
+        }
+
+        // generar meses para selects
+        function generarOpcionesMeses() {
+            const select = document.getElementById('modalAddMonth'); const editSelect = document.getElementById('editMesInscripcion');
+            if (!select || !editSelect) return;
+            select.innerHTML = ''; editSelect.innerHTML = '';
+            const ahora = new Date(); const añoActual = ahora.getFullYear(); const añoInicio = 2022; const añoFin = añoActual + 1;
+            const meses = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+            for (let año = añoInicio; año <= añoFin; año++) { for (let m = 1; m <= 12; m++) { const mesStr = m.toString().padStart(2, '0'); const valor = `${año}${mesStr}`; const nombre = `${meses[m - 1]} ${año}`; const opt = document.createElement('option'); opt.value = valor; opt.textContent = nombre; select.appendChild(opt); const opt2 = opt.cloneNode(true); editSelect.appendChild(opt2); } }
+            const mesActual = ahora.getFullYear().toString() + (ahora.getMonth() + 1).toString().padStart(2, '0'); select.value = mesActual; editSelect.value = mesActual;
+        }
+
+        // init
+        document.addEventListener('DOMContentLoaded', () => {
+            generarOpcionesMeses();
+            document.getElementById('modalAddDate').textContent = new Date().toLocaleDateString('es-CO');
+            // optionally auto demo: document.getElementById('demoLogin').click();
+        });
+
+        /**
+       * Convierte un código YYYYMM (ej: 202501) a formato MMM YYYY (ej: ENE 2025).
+       * @param {string} ymCode Código de mes y año (YYYYMM).
+       * @returns {string} Mes y año formateado.
+       */
+        function formatMonthCode(ymCode) {
+            // 1. Validar formato
+            if (!/^\d{6}$/.test(ymCode)) {
+                return ymCode;
+            }
+            const year = ymCode.substring(0, 4);
+            const month = ymCode.substring(4, 6);
+
+            // Nombres de meses en español (tres letras)
+            const monthNames = [
+                'ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN',
+                'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'
+            ];
+
+            const monthIndex = parseInt(month, 10) - 1; // 01 -> índice 0, 12 -> índice 11
+
+            if (monthIndex >= 0 && monthIndex < 12) {
+                return `${monthNames[monthIndex]} ${year}`;
+            }
+            return ymCode; // Falla la conversión
+        }
+
+        // Mostrar botón cuando se baja más de 200px
+        window.addEventListener('scroll', () => {
+            const goTop = document.querySelector('.go-top');
+            if (window.scrollY > 200) {
+                goTop.classList.add('active');
+            } else {
+                goTop.classList.remove('active');
+            }
+        });
+
+        // Volver al inicio al hacer clic
+        function scrollToTop() {
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        }
+
+        document.getElementById("crudParticipantsSearch")?.addEventListener("input", filterCrudParticipantsTable);
+
+        // ==============================================================================
+        // === UTILIDADES GENERALES Y MANEJO DE FECHAS ===
+        // ==============================================================================
+
+        function showToast(message, type = 'info', duration = 4000) {
+            console.log(`[TOAST - ${type.toUpperCase()}] ${message}`);
+        }
+
+        function formatCurrency(amount) {
+            if (typeof amount !== 'number' || isNaN(amount)) return '$ 0';
+            return new Intl.NumberFormat('es-CO', {
+                style: 'currency',
+                currency: 'COP',
+                minimumFractionDigits: 0
+            }).format(amount).replace('COP', '$');
+        }
+
+        /**
+         * 🛑 FUNCIÓN CLAVE 1 (PARA EL FILTRADO):
+         * Convierte una cadena DD/MM/YYYY (del Apps Script) a un objeto Date para filtrar.
+         * Ahora es más robusta frente a cadenas vacías o nulas.
+         */
+        function parseDateString(dateString) {
+            // Manejar cadenas vacías, nulas, o no strings (resuelve el error de la consola)
+            if (!dateString || typeof dateString !== 'string' || dateString.trim() === '') {
+                return null;
+            }
+
+            // Esperamos formato DD/MM/YYYY
+            const parts = dateString.split('/');
+            if (parts.length === 3) {
+                // new Date(YYYY, MM-1, DD)
+                // parts[2]=YYYY, parts[1]=MM (se resta 1), parts[0]=DD
+                const year = parseInt(parts[2], 10);
+                const month = parseInt(parts[1], 10);
+                const day = parseInt(parts[0], 10);
+
+                // Pequeña validación extra:
+                if (isNaN(year) || isNaN(month) || isNaN(day) || month < 1 || month > 12) {
+                    console.warn(`Error al parsear la fecha: ${dateString}. Componentes no válidos.`);
+                    return null;
+                }
+
+                return new Date(year, month - 1, day);
+            }
+
+            // Si Apps Script devuelve una fecha ISO o estándar (solo como fallback)
+            try {
+                const date = new Date(dateString);
+                if (!isNaN(date.getTime())) {
+                    return date;
+                }
+            } catch (e) {
+                // Ignorar
+            }
+
+            return null;
+        }
+
+        /**
+         * FUNCIÓN CLAVE 2 (PARA ENVIAR AL BACKEND):
+         * Convierte cualquier fecha a YYYY-MM-DD (formato seguro para Apps Script).
+         */
+        function convertToStandardDate(dateString) {
+            // Si ya viene de un input[type="date"] (YYYY-MM-DD), la retorna.
+            if (dateString.includes('-') && dateString.split('-').length === 3) {
+                return dateString;
+            }
+
+            // Si viene en formato DD/MM/YYYY (de la UI), la convierte.
+            const parts = dateString.split('/');
+            if (parts.length === 3) {
+                return `${parts[2]}-${parts[1]}-${parts[0]}`;
+            }
+            return dateString;
+        }
+
+
+        // ==============================================================================
+        // === LÓGICA DE FILTROS (MES Y AÑO) ===
+        // ==============================================================================
+
+        /**
+         * Inicializa los filtros y selecciona el Mes y Año actual.
+         */
+        function initializeFilters() {
+            const monthSelect = document.getElementById('filterMonth');
+            const yearSelect = document.getElementById('filterYear');
+            const today = new Date();
+            const currentMonth = today.getMonth() + 1; // 1-12
+            const currentYear = today.getFullYear();
+
+            const months = [
+                "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+                "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+            ];
+
+            // 1. Opciones de Mes
+            monthSelect.innerHTML = months.map((m, i) =>
+                `<option value="${i + 1}" ${i + 1 === currentMonth ? 'selected' : ''}>${m}</option>`
+            ).join('');
+
+            // 2. Opciones de Año
+            const startYear = 2024;
+            const endYear = currentYear + 1;
+
+            for (let year = endYear; year >= startYear; year--) {
+                const option = document.createElement('option');
+                option.value = year;
+                option.textContent = year;
+                if (year === currentYear) {
+                    option.selected = true; // SELECCIONA EL AÑO ACTUAL
+                }
+                yearSelect.appendChild(option);
+            }
+        }
+
+        function loadMedicinaFilters() {
+            const monthSelect = document.getElementById('filterMedMonth');
+            const yearSelect = document.getElementById('filterMedYear');
+
+            if (!monthSelect || !yearSelect) return;
+
+            // Cargar meses
+            monthSelect.innerHTML = `
+        <option value="01">Enero</option>
+        <option value="02">Febrero</option>
+        <option value="03">Marzo</option>
+        <option value="04">Abril</option>
+        <option value="05">Mayo</option>
+        <option value="06">Junio</option>
+        <option value="07">Julio</option>
+        <option value="08">Agosto</option>
+        <option value="09">Septiembre</option>
+        <option value="10">Octubre</option>
+        <option value="11">Noviembre</option>
+        <option value="12">Diciembre</option>
+    `;
+
+            // Cargar años dinámicamente
+            const currentYear = new Date().getFullYear();
+            yearSelect.innerHTML = "";
+
+            for (let y = 2023; y <= currentYear; y++) {
+                const option = document.createElement('option');
+                option.value = y;
+                option.textContent = y;
+                yearSelect.appendChild(option);
+            }
+
+            // Seleccionar por defecto mes/año actual
+            monthSelect.value = String(new Date().getMonth() + 1).padStart(2, "0");
+            yearSelect.value = currentYear;
+        }
+
+
+        // ==============================================================================
+        // === LÓGICA DE CARGA Y RENDERIZADO CON FILTROS ===
+        // ==============================================================================
+
+        /**
+         * Carga datos, aplica filtros de Mes/Año al historial y llama a renderizar.
+         */
+        async function loadMedicinaData() {
+            console.log("Cargando datos del módulo de Medicina...");
+
+            // Obtener valores de filtro
+            const selectedMonth = parseInt(document.getElementById('filterMedMonth').value);
+            const selectedYear = parseInt(document.getElementById('filterMedYear').value);
+
+            // Placeholder
+            document.getElementById('medicinaPendingTableBody').innerHTML =
+                '<tr><td colspan="5" style="text-align: center;">Cargando pendientes...</td></tr>';
+
+            document.getElementById('medicinaHistoryTableBody').innerHTML =
+                '<tr><td colspan="8" style="text-align: center;">Cargando historial...</td></tr>';
+
+            try {
+                const response = await fetchData('getMedicinaStatus', {}, 'GET');
+
+                if (response.status === 'success') {
+
+                    // ========================
+                    // 1. PENDIENTES NO FILTRADOS
+                    // ========================
+                    const unfilteredPending = response.pending || [];
+
+                    // ========================
+                    // HELPERS DE FECHAS
+                    // ========================
+                    function getPossibleDateString(item) {
+                        const keys = [
+                            'FECHA REGISTRO APORTE',
+                            'FECHA REGISTRO',
+                            'FECHA REGISTRO_APORTE',
+                            'FECHA',
+                            'FECHA_APORTE'
+                        ];
+
+                        for (const k of keys) {
+                            if (Object.prototype.hasOwnProperty.call(item, k) && item[k]) {
+                                return item[k];
+                            }
+                        }
+
+                        for (const k of Object.keys(item)) {
+                            if (k && k.toUpperCase().includes("FECHA") && item[k]) {
+                                return item[k];
+                            }
+                        }
+
+                        return '';
+                    }
+
+                    function parseDateStringFlexible(s) {
+                        if (!s || s === '') return null;
+                        if (s instanceof Date && !isNaN(s.getTime())) return s;
+
+                        const raw = String(s).trim();
+
+                        // ISO 2025-11-09
+                        const isoMatch = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+                        if (isoMatch) {
+                            const y = Number(isoMatch[1]),
+                                m = Number(isoMatch[2]) - 1,
+                                d = Number(isoMatch[3]);
+                            const dt = new Date(y, m, d);
+                            return isNaN(dt.getTime()) ? null : dt;
+                        }
+
+                        const parts = raw.split(/[\/\-\s:]+/).filter(Boolean);
+                        if (parts.length >= 3) {
+                            const a = Number(parts[0]),
+                                b = Number(parts[1]),
+                                c = Number(parts[2]);
+
+                            if (String(parts[0]).length === 4) {
+                                const dt = new Date(a, b - 1, c);
+                                return isNaN(dt.getTime()) ? null : dt;
+                            }
+
+                            if (a > 12) {
+                                const dt = new Date(c, b - 1, a);
+                                return isNaN(dt.getTime()) ? null : dt;
+                            }
+
+                            if (b > 12) {
+                                const dt = new Date(c, a - 1, b);
+                                return isNaN(dt.getTime()) ? null : dt;
+                            }
+
+                            const dt = new Date(c, b - 1, a);
+                            return isNaN(dt.getTime()) ? null : dt;
+                        }
+
+                        const d = new Date(raw);
+                        return isNaN(d.getTime()) ? null : d;
+                    }
+
+                    // ========================
+                    // 2. HISTORIAL SÍ SE FILTRA
+                    // ========================
+                    const filteredHistory = (response.history || []).filter((item, idx) => {
+                        const dateString = getPossibleDateString(item);
+
+                        if (!dateString) {
+                            console.warn(
+                                `Medicina: fila historial #${idx + 1} sin campo fecha. Keys: ${Object.keys(item).join(', ')}`
+                            );
+                            return false;
+                        }
+
+                        const date = parseDateStringFlexible(dateString);
+                        if (!date) {
+                            console.warn(
+                                `Fecha inválida en historial (fila ${idx + 1}): "${dateString}"`
+                            );
+                            return false;
+                        }
+
+                        return (
+                            date.getMonth() + 1 === selectedMonth &&
+                            date.getFullYear() === selectedYear
+                        );
+                    });
+
+                    // ========================
+                    // 3. RENDER
+                    // ========================
+                    renderMedicinaData({
+                        pending: unfilteredPending,    // ← TODOS LOS PENDIENTES
+                        filteredHistory: filteredHistory
+                    });
+
+                } else {
+                    showToast('❌ Error en Apps Script: ' + response.message, 'danger');
+                }
+
+            } catch (error) {
+                showToast('❌ Error al cargar datos de medicina: Error de conexión: ' + error.message, 'danger');
+                console.error("Error en loadMedicinaData:", error);
+            }
+        }
+
+
+
+        /**
+         * Renderiza los datos.
+         */
+        function renderMedicinaData(data) {
+            const { pending, filteredHistory } = data;
+
+            // 1. CÁLCULO DE RESUMEN (Usa filteredHistory)
+            let totalObligation = 0;
+            let totalPaid = 0;
+
+            filteredHistory.forEach(item => {
+                const aporte = parseFloat(item['APORTE ECONOMICO']) || 0;
+                totalObligation += aporte;
+
+                if (item.PAGO === 'X') {
+                    totalPaid += aporte;
+                } else if (!isNaN(parseFloat(item.PAGO)) && parseFloat(item.PAGO) > 0) {
+                    totalPaid += parseFloat(item.PAGO);
+                }
+            });
+
+            const totalPending = totalObligation - totalPaid;
+
+            // A. Actualizar tarjetas de resumen
+            document.getElementById('medicinaTotalObligacion').textContent = formatCurrency(totalObligation);
+            document.getElementById('medicinaTotalPagado').textContent = formatCurrency(totalPaid);
+            document.getElementById('medicinaTotalPendiente').textContent = formatCurrency(totalPending);
+
+            // B. Renderizar tabla de pendientes (NO FILTRADA, pero usando 'pending' CORRECTAMENTE)
+            const pendingBody = document.getElementById('medicinaPendingTableBody');
+            pendingBody.innerHTML = '';
+
+            if (pending && pending.length > 0) {
+
+                pending.forEach(item => {
+
+                    const row = pendingBody.insertRow();
+
+                    const aporte = parseFloat(item['APORTE ECONOMICO']) || 0;
+                    const codigo = item['CODIGO'] || '';
+                    const participante = item['PARTICIPANTE'] || 'N/A';
+
+                    // Fecha ya normalizada desde Apps Script
+                    const fecha = item['FECHA REGISTRO APORTE'] || '-';
+
+                    // Pago actual o abono parcial
+                    const currentPagoValue = item.PAGO;
+                    let currentAbono = 0;
+
+                    if (
+                        !isNaN(parseFloat(currentPagoValue)) &&
+                        currentPagoValue !== 'X' &&
+                        parseFloat(currentPagoValue) > 0
+                    ) {
+                        currentAbono = parseFloat(currentPagoValue);
+                    }
+
+                    row.innerHTML = `
+            <td>${codigo}</td>
+            <td>${participante}</td>
+            <td>${formatCurrency(aporte)}</td>
+            <td>${fecha}</td>
+            <td>
+                <button class="small-button success"
+                    onclick="showPaymentOptions('${item.ROW_ID}', '${participante}', ${aporte}, ${currentAbono})">
+                    <i class="fas fa-hand-holding-usd"></i> Registrar Pago
+                </button>
+            </td>
+        `;
+                });
+
+            } else {
+
+                pendingBody.innerHTML = `
+        <tr>
+            <td colspan="5" style="text-align: center; color: var(--success); font-weight: 600;">
+                ✅ No hay obligaciones pendientes.
+            </td>
+        </tr>
+    `;
+            }
+
+
+
+            // C. Renderizar historial completo (FILTRADA POR FECHA)
+            const historyBody = document.getElementById('medicinaHistoryTableBody');
+            historyBody.innerHTML = '';
+            if (filteredHistory && filteredHistory.length > 0) {
+                // Ordenar por fecha de registro (más reciente primero)
+                filteredHistory.sort((a, b) => {
+                    const dateA = parseDateString(a['FECHA REGISTRO APORTE']);
+                    const dateB = parseDateString(b['FECHA REGISTRO APORTE']);
+                    if (!dateA || !dateB) return 0;
+                    return dateB - dateA;
+                });
+
+                filteredHistory.forEach(item => {
+                    const originalAporte = parseFloat(item['APORTE ECONOMICO']) || 0;
+                    let statusText, statusColor, abonoDisplay;
+
+                    if (item.PAGO === 'X') {
+                        statusText = 'PAGADO COMPLETO';
+                        statusColor = 'var(--success)'; // VERDE
+                        abonoDisplay = formatCurrency(originalAporte);
+                    } else if (!isNaN(parseFloat(item.PAGO)) && parseFloat(item.PAGO) > 0) {
+                        const paidAmount = parseFloat(item.PAGO);
+                        const missingAmount = originalAporte - paidAmount;
+                        statusText = `PAGO PARCIAL (Faltan ${formatCurrency(missingAmount)})`;
+                        statusColor = 'var(--warning)'; // AMARILLO
+                        abonoDisplay = formatCurrency(paidAmount);
+                    } else {
+                        statusText = 'PENDIENTE';
+                        statusColor = 'var(--danger)'; // ROJO
+                        abonoDisplay = '$ 0';
+                    }
+
+                    const fechaPagoText = item['FECHA DE PAGO'] || '-';
+
+                    const row = historyBody.insertRow();
+                    row.innerHTML = `
+                <td><span style="color:${statusColor}; font-weight:700;">${statusText}</span></td>
+                <td>${item.CODIGO || ''}</td>
+                <td>${item.PARTICIPANTE || 'N/A'}</td>
+                <td>${formatCurrency(originalAporte)}</td>
+                <td>${item['FECHA REGISTRO APORTE']}</td>
+                <td>${abonoDisplay}</td>
+                <td>${fechaPagoText}</td>
+                <td>${item['RESPONSABLE PAGO'] || 'Sistema'}</td>
+            `;
+                });
+            } else {
+                historyBody.innerHTML = '<tr><td colspan="8" style="text-align: center;">No hay historial registrado para el periodo seleccionado.</td></tr>';
+            }
+        }
+
+
+        // ==============================================================================
+        // === FLUJO DE PAGO (SIMULACIÓN DE MODAL) ===
+        // ==============================================================================
+
+        function showPaymentOptions(rowId, participantName, originalAporte, currentAbono) {
+            const remaining = originalAporte - currentAbono;
+
+            const choice = prompt(`
+        CODIFICACION DE MODAL DE PAGO
+        REGISTRAR PAGO para ${participantName}
+        
+        Monto Pendiente: ${formatCurrency(remaining)}
+        
+        Escriba 'C' para PAGO COMPLETO
+        Escriba 'P' para PAGO PARCIAL
+    `);
+
+            if (!choice) return;
+
+            if (choice.toUpperCase() === 'C') {
+                processFullPayment(rowId, participantName, remaining);
+            } else if (choice.toUpperCase() === 'P') {
+                processPartialPayment(rowId, participantName, originalAporte, currentAbono, remaining);
+            } else {
+                showToast('Opción de pago inválida. Intente de nuevo.', 'warning');
+            }
+        }
+
+        function processFullPayment(rowId, participantName, amountToPay) {
+            if (confirm(`¿Confirmas el PAGO COMPLETO de ${formatCurrency(amountToPay)} para ${participantName}?`)) {
+                registerPayment(rowId, 'full', amountToPay, participantName);
+            }
+        }
+
+        function processPartialPayment(rowId, participantName, originalAporte, currentAbono, remainingAmount) {
+
+            const rawAmount = prompt(`
+        PAGO PARCIAL para ${participantName}
+        
+        Aporte Total: ${formatCurrency(originalAporte)}
+        Monto Pendiente: ${formatCurrency(remainingAmount)}
+        
+        Ingrese el monto a pagar AHORA (sin símbolos):
+    `);
+
+            if (!rawAmount) return;
+
+            const numericAmount = Number(String(rawAmount).replace(/[^0-9]/g, ''));
+
+            if (isNaN(numericAmount) || numericAmount <= 0) {
+                showToast('Monto inválido. Intente de nuevo.', 'warning');
+                return;
+            }
+
+            if (numericAmount > remainingAmount) {
+                showToast(`El monto ingresado (${formatCurrency(numericAmount)}) excede el saldo pendiente (${formatCurrency(remainingAmount)}).`, 'warning');
+                return;
+            }
+
+            registerPayment(rowId, 'partial', numericAmount, participantName);
+
+            const remainingAfter = remainingAmount - numericAmount;
+            showToast(`✅ Pago parcial de ${formatCurrency(numericAmount)} registrado. Saldo restante: ${formatCurrency(remainingAfter)}.`, 'success', 8000);
+        }
+
+        async function registerPayment(rowId, paymentType, amountToRegister, participantName) {
+
+            const paymentDate = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+
+            const requestData = {
+                rowId: rowId,
+                paymentDate: paymentDate,
+                responsible: window.userResponsibleName || 'ADMIN',
+                paymentType: paymentType,
+                amountPaid: amountToRegister
+            };
+
+            try {
+                const res = await fetchData('registerMedicinaPayment', requestData, 'POST');
+
+                if (res.status === 'success') {
+                    if (paymentType === 'full') {
+                        showToast(`✅ Pago Completo registrado para ${participantName}.`, 'success');
+                    }
+                    loadMedicinaData();
+                } else {
+                    showToast('❌ Error al marcar pago: ' + (res.message || 'Error desconocido'), 'danger');
+                }
+            } catch (error) {
+                showToast('❌ Error de servidor al marcar pago.', 'danger');
+                console.error(error);
+            }
+        }
+
+
+        // ==============================================================================
+        // === MANEJADOR DE REGISTRO DE OBLIGACIONES ===
+        // ==============================================================================
+
+        document.getElementById('registerMedicinaAporteForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const date = document.getElementById('medicinaRegistroDate').value;
+            const rawData = document.getElementById('medicinaAportesData').value;
+            const submitBtn = document.getElementById('submitMedicinaAporteButton');
+
+            if (!date || !rawData) {
+                showToast('Debes ingresar la fecha y los datos de la lista.', 'warning');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Registrando...';
+
+            // Conversión de fecha a YYYY-MM-DD para el backend (formato seguro)
+            const standardDate = convertToStandardDate(date);
+
+            const requestData = {
+                responsible: window.userResponsibleName || 'ADMIN',
+                registroDate: standardDate,
+                data: rawData
+            };
+
+            try {
+                const res = await fetchData('registerMedicinaAporte', requestData, 'POST');
+
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-save"></i> Registrar Obligaciones';
+
+                if (res.status === 'success') {
+                    showToast('✅ Obligaciones registradas: ' + (res.message || 'OK'), 'success');
+                    document.getElementById('medicinaAportesData').value = '';
+                    loadMedicinaData();
+                } else {
+                    showToast('❌ Error al registrar: ' + (res.message || 'Error desconocido'), 'danger');
+                }
+            } catch (error) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-save"></i> Registrar Obligaciones';
+                showToast('❌ Error de servidor al registrar obligaciones.', 'danger');
+                console.error(error);
+            }
+        });
+
+
+        // ==============================================================================
+        // === LLAMADAS INICIALES ===
+        // ==============================================================================
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeFilters();
+            loadMedicinaData();
+        });
+
+        function initDashboardFilters() {
+            const now = new Date();
+            const currentMonth = String(now.getMonth() + 1).padStart(2, '0');
+            const currentYear = now.getFullYear();
+
+            // Seleccionar mes actual
+            document.getElementById('filterMonth').value = currentMonth;
+
+            // Cargar años (últimos 5 años)
+            const yearSelect = document.getElementById('filterYear');
+            for (let y = currentYear; y >= currentYear - 5; y--) {
+                const op = document.createElement('option');
+                op.value = y;
+                op.textContent = y;
+                yearSelect.appendChild(op);
+            }
+
+            // Seleccionar año actual
+            yearSelect.value = currentYear;
+        }
+
+        /**
+ * Inicia el estado de carga del botón 'Filtrar'.
+ * Se llama usando onclick="iniciarFiltro()"
+ */
+        function iniciarFiltro() {
+            const boton = document.getElementById('applyDashboardFilter');
+            const texto = document.getElementById('filterButtonText');
+            const spinner = document.getElementById('filterSpinner');
+            const textoCarga = document.getElementById('filterLoadingText');
+
+            // 1. Oculta el texto normal y muestra el spinner/texto de carga
+            texto.style.display = 'none';
+            spinner.style.display = 'inline-block';
+            textoCarga.style.display = 'inline-block';
+
+            // 2. Deshabilita el botón
+            boton.disabled = true;
+            boton.style.cursor = 'default';
+
+            // --- AQUÍ DEBES LLAMAR A TU FUNCIÓN REAL DE FILTRADO DE DATOS ---
+            // Por ejemplo:
+            // realizarFiltradoDeDatos(terminarFiltro); 
+
+            // EJEMPLO: Simulación de una carga de 3 segundos
+            setTimeout(function () {
+                terminarFiltro();
+            }, 3000);
+        }
+
+        /**
+         * Detiene el estado de carga del botón.
+         * Debes llamarla al final de tu función de actualización de datos.
+         */
+        function terminarFiltro() {
+            const boton = document.getElementById('applyDashboardFilter');
+            const texto = document.getElementById('filterButtonText');
+            const spinner = document.getElementById('filterSpinner');
+            const textoCarga = document.getElementById('filterLoadingText');
+
+            // 1. Muestra el texto normal y oculta el spinner/texto de carga
+            texto.style.display = 'inline';
+            spinner.style.display = 'none';
+            textoCarga.style.display = 'none';
+
+            // 2. Habilita el botón
+            boton.disabled = false;
+            boton.style.cursor = 'pointer';
+
+            // Opcional: Aquí puedes agregar un feedback de que los datos se actualizaron
+            console.log("Datos actualizados y botón restablecido.");
+        }
+
+    </script>
+
+</body>
+
+</html>
+
